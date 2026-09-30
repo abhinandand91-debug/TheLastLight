@@ -1,0 +1,1299 @@
+{
+ "startEnergy": 90,
+ "startFood": 90,
+ "startWater": 90,
+ "startMaterials": 300,
+ "resourceCap": 200,
+ "columns": 5,
+ "floors": 3,
+ "staminaDrainPerSecond": 0.06,
+ "staminaRestHabitat": 0.5,
+ "staminaRestIdle": 0.1,
+ "rooms": [
+  {
+   "id": "command",
+   "name": "Command Center",
+   "color": "#3E6FA8",
+   "skill": "leadership",
+   "produces": "",
+   "perMinute": 0,
+   "buildSeconds": 0,
+   "workers": 1,
+   "housing": 0,
+   "cost": [],
+   "consumes": [
+    {
+     "res": "energy",
+     "amount": 4
+    }
+   ],
+   "buildable": false,
+   "description": "Colony overview. Launch expeditions from here."
+  },
+  {
+   "id": "generator",
+   "name": "Generator",
+   "color": "#D8A23A",
+   "skill": "engineering",
+   "produces": "energy",
+   "perMinute": 16,
+   "buildSeconds": 8,
+   "workers": 2,
+   "housing": 0,
+   "cost": [
+    {
+     "res": "materials",
+     "amount": 40
+    }
+   ],
+   "consumes": [],
+   "buildable": true,
+   "description": "Produces Energy. Everything else depends on it."
+  },
+  {
+   "id": "habitat",
+   "name": "Habitat",
+   "color": "#8A6FC9",
+   "skill": "medicine",
+   "produces": "",
+   "perMinute": 0,
+   "buildSeconds": 8,
+   "workers": 2,
+   "housing": 3,
+   "cost": [
+    {
+     "res": "materials",
+     "amount": 30
+    }
+   ],
+   "consumes": [
+    {
+     "res": "energy",
+     "amount": 3
+    }
+   ],
+   "buildable": true,
+   "description": "Houses 3 more colonists. Assigned specialists recover stamina here."
+  },
+  {
+   "id": "hydroponics",
+   "name": "Hydroponics",
+   "color": "#4FA86B",
+   "skill": "science",
+   "produces": "food",
+   "perMinute": 13,
+   "buildSeconds": 10,
+   "workers": 2,
+   "housing": 0,
+   "cost": [
+    {
+     "res": "materials",
+     "amount": 50
+    }
+   ],
+   "consumes": [
+    {
+     "res": "energy",
+     "amount": 4
+    },
+    {
+     "res": "water",
+     "amount": 3
+    }
+   ],
+   "buildable": true,
+   "description": "Produces Food. Uses Water and Energy."
+  },
+  {
+   "id": "recycler",
+   "name": "Water Recycler",
+   "color": "#4A9BC7",
+   "skill": "engineering",
+   "produces": "water",
+   "perMinute": 13,
+   "buildSeconds": 10,
+   "workers": 2,
+   "housing": 0,
+   "cost": [
+    {
+     "res": "materials",
+     "amount": 50
+    }
+   ],
+   "consumes": [
+    {
+     "res": "energy",
+     "amount": 5
+    }
+   ],
+   "buildable": true,
+   "description": "Produces Water. Uses Energy."
+  },
+  {
+   "id": "workshop",
+   "name": "Workshop",
+   "color": "#B0703C",
+   "skill": "engineering",
+   "produces": "materials",
+   "perMinute": 6,
+   "buildSeconds": 12,
+   "workers": 2,
+   "housing": 0,
+   "cost": [
+    {
+     "res": "materials",
+     "amount": 60
+    }
+   ],
+   "consumes": [
+    {
+     "res": "energy",
+     "amount": 4
+    }
+   ],
+   "buildable": true,
+   "description": "Produces Materials for building, repairs and expeditions."
+  }
+ ],
+ "specialists": [
+  {
+   "id": "maya",
+   "name": "Maya",
+   "role": "Engineer",
+   "skill": "engineering",
+   "trait": "Efficient",
+   "traitText": "+10% output in machine rooms",
+   "color": "#E8A24A"
+  },
+  {
+   "id": "arjun",
+   "name": "Arjun",
+   "role": "Scientist",
+   "skill": "science",
+   "trait": "Curious",
+   "traitText": "+15% research and investigation",
+   "color": "#6AB7E8"
+  },
+  {
+   "id": "elena",
+   "name": "Elena",
+   "role": "Explorer",
+   "skill": "exploration",
+   "trait": "Risk-taker",
+   "traitText": "+15% expedition discovery",
+   "color": "#E86A7A"
+  },
+  {
+   "id": "jonas",
+   "name": "Jonas",
+   "role": "Medic",
+   "skill": "medicine",
+   "trait": "Caring",
+   "traitText": "+15% stamina recovery",
+   "color": "#7BD48A"
+  },
+  {
+   "id": "iris",
+   "name": "Iris",
+   "role": "Leader",
+   "skill": "leadership",
+   "trait": "Steady",
+   "traitText": "+5% output colony-wide when in Command",
+   "color": "#C9A0E8"
+  }
+ ],
+ "intro": [
+  {
+   "speaker": "Iris",
+   "text": "We made it inside. The doors sealed behind us, and the lights came on by themselves."
+  },
+  {
+   "speaker": "Maya",
+   "text": "This place is older than any record we have, but the power grid still answers. We can build on it."
+  },
+  {
+   "speaker": "Iris",
+   "text": "Get the generator, water and food running. And keep in mind that this colony will remember what we choose."
+  }
+ ],
+ "decisions": [
+  {
+   "id": "energy_shortage",
+   "title": "Power Is Failing",
+   "body": "The generator cannot keep up with the colony. Lights are dimming in the corridors. Iris needs a decision on how to get through the shortfall.",
+   "chain": "energy",
+   "kind": "decision",
+   "trigger": {
+    "requires": [],
+    "forbids": [],
+    "minRunSeconds": 150,
+    "resourceBelow": "energy",
+    "belowRatio": 0.25,
+    "orAfterRunSeconds": 300,
+    "consumeFlags": []
+   },
+   "causeFlag": "",
+   "options": [
+    {
+     "id": "throttle",
+     "label": "Reduce production",
+     "description": "Cut non-essential systems for 5 minutes: -40% energy use, but Materials output drops.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "cons:energy",
+       "amount": -0.4,
+       "seconds": 300,
+       "label": "Non-essential systems off",
+       "endFlag": ""
+      },
+      {
+       "type": "mod",
+       "key": "prod:materials",
+       "amount": -0.5,
+       "seconds": 300,
+       "label": "Non-essential systems off",
+       "endFlag": ""
+      },
+      {
+       "type": "flag",
+       "key": "energy_throttled",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Cut non-essential systems",
+     "memoryText": "You reduced production to save power.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "push",
+     "label": "Push the generator",
+     "description": "+50% Energy for 5 minutes, but the engineers are pushed to exhaustion.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "prod:energy",
+       "amount": 0.5,
+       "seconds": 300,
+       "label": "Generator pushed",
+       "endFlag": ""
+      },
+      {
+       "type": "stamina",
+       "key": "maya",
+       "amount": -20
+      },
+      {
+       "type": "flag",
+       "key": "generator_pushed",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Pushed the generator",
+     "memoryText": "You ran the generator past its safe limit.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "reactor_found",
+   "title": "Something Beneath the Generator",
+   "body": "Maya's scans found a sealed chamber under the generator: an ancient reactor, still warm. Its interface accepts commands. Arjun believes it could end the energy shortage. Iris warns that nobody knows what it will do.",
+   "chain": "reactor",
+   "kind": "decision",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "done:energy_shortage",
+      "minAge": 75
+     }
+    ],
+    "forbids": [],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "",
+   "options": [
+    {
+     "id": "activate",
+     "label": "Activate it",
+     "description": "+40 Energy per minute right now. Nobody knows how stable the core is.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "energy",
+       "amount": 30
+      },
+      {
+       "type": "mod",
+       "key": "flat:energy",
+       "amount": 40,
+       "seconds": 0,
+       "label": "Experimental reactor online",
+       "endFlag": "reactor_offline"
+      },
+      {
+       "type": "flag",
+       "key": "reactor_activated",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "reactor_visible",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "expedition_unlocked",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Experimental reactor activated",
+     "memoryText": "You chose immediate energy production instead of further study.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "study",
+     "label": "Study it first",
+     "description": "No power now. Arjun studies the control protocol, which is safe but slow.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "stamina",
+       "key": "arjun",
+       "amount": -20
+      },
+      {
+       "type": "flag",
+       "key": "reactor_studied",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "reactor_visible",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "expedition_unlocked",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Studied the reactor",
+     "memoryText": "You held back and had Arjun study the reactor before touching it.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "seal",
+     "label": "Seal it again",
+     "description": "Safe baseline. The opportunity may be lost.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "flag",
+       "key": "reactor_shutdown",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "reactor_visible",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "expedition_unlocked",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Sealed the reactor",
+     "memoryText": "You sealed the chamber and kept the colony on known technology.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "facility_visit",
+   "title": "The Abandoned Research Facility",
+   "body": "Elena's team reaches a sealed research facility half a kilometre from the colony. Signs of a hurried evacuation: dead terminals, an intact archive door, and a reactor lab with its own power lines. The team has time for one thing.",
+   "chain": "expedition",
+   "kind": "decision",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "expedition_arrived",
+      "minAge": 0
+     }
+    ],
+    "forbids": [
+     "done:facility_visit"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": [
+     "expedition_arrived"
+    ]
+   },
+   "causeFlag": "",
+   "options": [
+    {
+     "id": "salvage",
+     "label": "Salvage materials",
+     "description": "Guaranteed +45 Materials. You will not learn what happened here.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": 45
+      },
+      {
+       "type": "flag",
+       "key": "facility_salvaged",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Salvaged the facility",
+     "memoryText": "The team stripped the facility for components.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "archive",
+     "label": "Search the archive",
+     "description": "Costs Elena 20 stamina. Recovers data and logs.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "stamina",
+       "key": "elena",
+       "amount": -20
+      },
+      {
+       "type": "flag",
+       "key": "archive_found",
+       "amount": 1
+      },
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": 10
+      }
+     ],
+     "memoryTitle": "Searched the archive",
+     "memoryText": "The logs mention a stabilization protocol for the reactor.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "reactor_lab",
+     "label": "Investigate the reactor lab",
+     "description": "A clue about the ancient reactor, with a chance the lab's alarm interferes with the colony.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "flag",
+       "key": "reactor_clue",
+       "amount": 1
+      },
+      {
+       "type": "mod",
+       "key": "prod:all",
+       "amount": -0.15,
+       "seconds": 180,
+       "label": "Facility alarm interference",
+       "endFlag": "",
+       "roll": "alarm",
+       "when": "hit",
+       "rollChance": 0.3
+      }
+     ],
+     "memoryTitle": "Investigated the reactor lab",
+     "memoryText": "The lab held notes on how the reactor was meant to run.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "deeper",
+     "label": "Go deeper",
+     "description": "+1 Rare part. 40% chance Elena is injured.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "rare",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "facility_deep",
+       "amount": 1
+      },
+      {
+       "type": "injure",
+       "key": "elena",
+       "roll": "hurt",
+       "when": "hit",
+       "rollChance": 0.4
+      }
+     ],
+     "memoryTitle": "Went deeper into the facility",
+     "memoryText": "The team pushed past the last door.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "leave",
+     "label": "Leave",
+     "description": "The team returns safely. You can visit again later.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "flag",
+       "key": "facility_left",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Left the facility",
+     "memoryText": "The team came home without opening anything.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "facility_revisit",
+   "title": "Back at the Facility",
+   "body": "With what you learned last time, the team returns to the facility. New paths are open.",
+   "chain": "expedition",
+   "kind": "decision",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "expedition_arrived",
+      "minAge": 0
+     },
+     {
+      "flag": "done:facility_visit",
+      "minAge": 30
+     }
+    ],
+    "forbids": [
+     "done:facility_revisit"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": [
+     "expedition_arrived"
+    ]
+   },
+   "causeFlag": "",
+   "options": [
+    {
+     "id": "decode",
+     "label": "Decode the stabilization data",
+     "description": "Arjun decodes the archive. Reveals how to stabilize the reactor.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "stamina",
+       "key": "arjun",
+       "amount": -15
+      },
+      {
+       "type": "flag",
+       "key": "reactor_stabilization_known",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Decoded the stabilization data",
+     "memoryText": "You now know how the reactor was meant to be kept stable.",
+     "requiresFlag": "archive_found",
+     "forbidsFlag": "reactor_stabilization_known"
+    },
+    {
+     "id": "parts",
+     "label": "Retrieve reactor core parts",
+     "description": "+30 Materials and +1 Rare part from the reactor lab.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": 30
+      },
+      {
+       "type": "res",
+       "key": "rare",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Retrieved core parts",
+     "memoryText": "The lab yielded components.",
+     "requiresFlag": "reactor_clue",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "logs",
+     "label": "Recover personal logs",
+     "description": "+10 Materials and a look at the people who lived here.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": 10
+      },
+      {
+       "type": "flag",
+       "key": "colony_lore",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Recovered personal logs",
+     "memoryText": "The logs describe people who chose what to keep and what to forget.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "leave2",
+     "label": "Leave",
+     "description": "Nothing more to take.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [],
+     "memoryTitle": "Left the facility again",
+     "memoryText": "",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "reactor_surge",
+   "title": "Reactor Surge",
+   "body": "The reactor is surging. Warning lights run across every room and the chamber floor is vibrating. This did not come from nowhere.",
+   "chain": "reactor",
+   "kind": "callback",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "reactor_activated",
+      "minAge": 540
+     }
+    ],
+    "forbids": [
+     "done:reactor_surge",
+     "reactor_offline"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "reactor_activated",
+   "options": [
+    {
+     "id": "repair",
+     "label": "Repair it (40 Materials)",
+     "description": "Patch the core. It holds for now.",
+     "risk": "trade",
+     "cost": [
+      {
+       "res": "materials",
+       "amount": 40
+      }
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "key": "reactor_repaired",
+       "amount": 1
+      },
+      {
+       "type": "res",
+       "key": "energy",
+       "amount": 10
+      }
+     ],
+     "memoryTitle": "Repaired the reactor",
+     "memoryText": "You spent materials to keep it running.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "shutdown",
+     "label": "Shut it down",
+     "description": "Lose the +40 Energy per minute and take a shortage.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "energy",
+       "amount": -25
+      },
+      {
+       "type": "flag",
+       "key": "reactor_offline",
+       "amount": 1
+      },
+      {
+       "type": "flag",
+       "key": "reactor_shutdown_after_surge",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Shut down the reactor",
+     "memoryText": "You shut it down and accepted the shortage.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "investigate_known",
+     "label": "Investigate with the stabilization data",
+     "description": "Arjun applies the recovered protocol (-25 stamina). Converts it into a stable +30 Energy per minute.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "stamina",
+       "key": "arjun",
+       "amount": -25
+      },
+      {
+       "type": "removeMod",
+       "key": "Experimental reactor online"
+      },
+      {
+       "type": "mod",
+       "key": "flat:energy",
+       "amount": 30,
+       "seconds": 0,
+       "label": "Stabilized reactor",
+       "endFlag": "reactor_offline2"
+      },
+      {
+       "type": "flag",
+       "key": "reactor_stabilized",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Stabilized the reactor",
+     "memoryText": "The facility's logs let you tune the reactor into a stable state.",
+     "requiresFlag": "reactor_stabilization_known",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "investigate_blind",
+     "label": "Investigate blind",
+     "description": "Arjun tries to fix it without guidance (-25 stamina). 50% chance to stabilize, otherwise damage.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "stamina",
+       "key": "arjun",
+       "amount": -25
+      },
+      {
+       "type": "removeMod",
+       "key": "Experimental reactor online",
+       "roll": "fix",
+       "when": "hit",
+       "rollChance": 0.5
+      },
+      {
+       "type": "mod",
+       "key": "flat:energy",
+       "amount": 30,
+       "seconds": 0,
+       "label": "Stabilized reactor",
+       "endFlag": "reactor_offline2",
+       "roll": "fix",
+       "when": "hit",
+       "rollChance": 0.5
+      },
+      {
+       "type": "flag",
+       "key": "reactor_stabilized",
+       "amount": 1,
+       "roll": "fix",
+       "when": "hit",
+       "rollChance": 0.5
+      },
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": -30,
+       "roll": "fix",
+       "when": "miss",
+       "rollChance": 0.5
+      },
+      {
+       "type": "mod",
+       "key": "prod:all",
+       "amount": -0.15,
+       "seconds": 240,
+       "label": "Reactor damage",
+       "endFlag": "",
+       "roll": "fix",
+       "when": "miss",
+       "rollChance": 0.5
+      }
+     ],
+     "memoryTitle": "Investigated the reactor blind",
+     "memoryText": "Arjun worked without the archive data.",
+     "requiresFlag": "",
+     "forbidsFlag": "reactor_stabilization_known"
+    }
+   ]
+  },
+  {
+   "id": "reactor_breakthrough",
+   "title": "Reactor Breakthrough",
+   "body": "Arjun's study has paid off. He understands the reactor's control protocol and can bring it online safely, if you commit the resources now.",
+   "chain": "reactor",
+   "kind": "callback",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "reactor_studied",
+      "minAge": 480
+     }
+    ],
+    "forbids": [
+     "done:reactor_breakthrough"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "reactor_studied",
+   "options": [
+    {
+     "id": "invest",
+     "label": "Bring it online (30 Materials, 20 Energy)",
+     "description": "A stable +25 Energy per minute for the rest of the run.",
+     "risk": "trade",
+     "cost": [
+      {
+       "res": "materials",
+       "amount": 30
+      },
+      {
+       "res": "energy",
+       "amount": 20
+      }
+     ],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "flat:energy",
+       "amount": 25,
+       "seconds": 0,
+       "label": "Stable reactor power",
+       "endFlag": "reactor_offline"
+      },
+      {
+       "type": "flag",
+       "key": "reactor_stable_power",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Brought the reactor online safely",
+     "memoryText": "You invested in the reactor and it came up stable.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "delay",
+     "label": "Delay",
+     "description": "+15 Materials saved. The opportunity to bring it up safely is lost.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "materials",
+       "amount": 15
+      },
+      {
+       "type": "flag",
+       "key": "breakthrough_delayed",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Delayed the reactor",
+     "memoryText": "You chose to save resources and postpone the reactor.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "reactor_safe",
+   "title": "A Safe but Constrained Colony",
+   "body": "The colony runs on known technology only. Energy is tight, and Arjun keeps asking about the sealed chamber.",
+   "chain": "reactor",
+   "kind": "callback",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "reactor_shutdown",
+      "minAge": 600
+     }
+    ],
+    "forbids": [
+     "done:reactor_safe"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "reactor_shutdown",
+   "options": [
+    {
+     "id": "continue",
+     "label": "Continue without the reactor",
+     "description": "A steady colony. Stability improves a little.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "stab",
+       "amount": 5,
+       "seconds": 0,
+       "label": "Calm colony",
+       "endFlag": ""
+      }
+     ],
+     "memoryTitle": "Kept the reactor sealed",
+     "memoryText": "You kept the colony safe and constrained.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "reopen",
+     "label": "Reopen it (40 Materials, 25 Energy)",
+     "description": "Bring the reactor online now, at a higher cost. +25 Energy per minute.",
+     "risk": "trade",
+     "cost": [
+      {
+       "res": "materials",
+       "amount": 40
+      },
+      {
+       "res": "energy",
+       "amount": 25
+      }
+     ],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "flat:energy",
+       "amount": 25,
+       "seconds": 0,
+       "label": "Reopened reactor",
+       "endFlag": "reactor_offline"
+      },
+      {
+       "type": "flag",
+       "key": "reactor_reopened",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Reopened the reactor",
+     "memoryText": "You went back to the chamber you sealed.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "water_scarce",
+   "title": "Water Reserves Are Falling",
+   "body": "The tanks are down, and the crops are thirsty. Maya can send the water to the hydroponics, or hold it back for emergencies.",
+   "chain": "water",
+   "kind": "decision",
+   "trigger": {
+    "requires": [],
+    "forbids": [],
+    "minRunSeconds": 420,
+    "resourceBelow": "water",
+    "belowRatio": 0.4,
+    "orAfterRunSeconds": 540,
+    "consumeFlags": []
+   },
+   "causeFlag": "",
+   "options": [
+    {
+     "id": "irrigate",
+     "label": "Irrigate the crops",
+     "description": "-25 Water. +40% Food for 7 minutes.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "water",
+       "amount": -25
+      },
+      {
+       "type": "mod",
+       "key": "prod:food",
+       "amount": 0.4,
+       "seconds": 420,
+       "label": "Irrigation",
+       "endFlag": ""
+      },
+      {
+       "type": "flag",
+       "key": "water_irrigated",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Irrigated the crops",
+     "memoryText": "You sent the water to the crops.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "reserve",
+     "label": "Protect the reserves",
+     "description": "+10 Water now. -20% Food for 5 minutes.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "water",
+       "amount": 10
+      },
+      {
+       "type": "mod",
+       "key": "prod:food",
+       "amount": -0.2,
+       "seconds": 300,
+       "label": "Crops left thirsty",
+       "endFlag": ""
+      },
+      {
+       "type": "flag",
+       "key": "water_reserved",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Protected the water reserves",
+     "memoryText": "You held back the water for emergencies.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "water_crisis",
+   "title": "The Tanks Ran Dry",
+   "body": "The crops flourished, but the water you spent is now missed. The recycler cannot catch up.",
+   "chain": "water",
+   "kind": "callback",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "water_irrigated",
+      "minAge": 480
+     }
+    ],
+    "forbids": [
+     "done:water_crisis"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "water_irrigated",
+   "options": [
+    {
+     "id": "ration",
+     "label": "Ration water",
+     "description": "-15 Food and -5% output for 4 minutes.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "food",
+       "amount": -15
+      },
+      {
+       "type": "mod",
+       "key": "prod:all",
+       "amount": -0.05,
+       "seconds": 240,
+       "label": "Water rationing",
+       "endFlag": ""
+      }
+     ],
+     "memoryTitle": "Rationed water",
+     "memoryText": "You rationed water until the recycler caught up.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "divert",
+     "label": "Divert power to the recycler",
+     "description": "-20 Energy, +30 Water.",
+     "risk": "trade",
+     "cost": [],
+     "effects": [
+      {
+       "type": "res",
+       "key": "energy",
+       "amount": -20
+      },
+      {
+       "type": "res",
+       "key": "water",
+       "amount": 30
+      }
+     ],
+     "memoryTitle": "Diverted power to water",
+     "memoryText": "You routed power to the recycler.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "ignore",
+     "label": "Ignore it",
+     "description": "Food output falls 30% for 4 minutes.",
+     "risk": "risky",
+     "cost": [],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "prod:food",
+       "amount": -0.3,
+       "seconds": 240,
+       "label": "Water shortage",
+       "endFlag": ""
+      },
+      {
+       "type": "flag",
+       "key": "water_ignored",
+       "amount": 1
+      }
+     ],
+     "memoryTitle": "Ignored the water shortage",
+     "memoryText": "You let the shortage run.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  },
+  {
+   "id": "food_shortfall",
+   "title": "The Crops Fell Behind",
+   "body": "Holding back the water kept the tanks safe, but the harvest is smaller than the colony needed.",
+   "chain": "water",
+   "kind": "callback",
+   "trigger": {
+    "requires": [
+     {
+      "flag": "water_reserved",
+      "minAge": 480
+     }
+    ],
+    "forbids": [
+     "done:food_shortfall"
+    ],
+    "minRunSeconds": 0,
+    "resourceBelow": "",
+    "belowRatio": 0,
+    "orAfterRunSeconds": 0,
+    "consumeFlags": []
+   },
+   "causeFlag": "water_reserved",
+   "options": [
+    {
+     "id": "trade_seed",
+     "label": "Trade for seeds (20 Materials)",
+     "description": "+25 Food.",
+     "risk": "trade",
+     "cost": [
+      {
+       "res": "materials",
+       "amount": 20
+      }
+     ],
+     "effects": [
+      {
+       "type": "res",
+       "key": "food",
+       "amount": 25
+      }
+     ],
+     "memoryTitle": "Traded for seeds",
+     "memoryText": "You bought your way out of the shortfall.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    },
+    {
+     "id": "accept",
+     "label": "Accept rationing",
+     "description": "-10% output for 5 minutes.",
+     "risk": "safe",
+     "cost": [],
+     "effects": [
+      {
+       "type": "mod",
+       "key": "prod:all",
+       "amount": -0.1,
+       "seconds": 300,
+       "label": "Food rationing",
+       "endFlag": ""
+      }
+     ],
+     "memoryTitle": "Accepted food rationing",
+     "memoryText": "You accepted lean rations.",
+     "requiresFlag": "",
+     "forbidsFlag": ""
+    }
+   ]
+  }
+ ]
+}
