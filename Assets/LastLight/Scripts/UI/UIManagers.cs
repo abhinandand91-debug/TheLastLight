@@ -11,7 +11,10 @@ namespace LastLight
         public static GameDialogManager Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Instance = null; }
+        private static void Reset()
+        {
+            Instance = null;
+        }
 
         public static GameDialogManager Create(CanvasReferenceHolder canvases, Transform parent)
         {
@@ -43,7 +46,10 @@ namespace LastLight
         public static GameAlertManager Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Instance = null; }
+        private static void Reset()
+        {
+            Instance = null;
+        }
 
         public static GameAlertManager Create(Canvas alertCanvas, Transform parent)
         {
@@ -82,15 +88,15 @@ namespace LastLight
         private static Canvas MakeCanvas(string name, int order, Transform parent)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            Canvas c = go.GetComponent<Canvas>();
-            c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = order;
+            Canvas canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = order;
             CanvasScaler scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600, 900);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
-            return c;
+            return canvas;
         }
     }
 }

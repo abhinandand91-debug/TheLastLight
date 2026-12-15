@@ -18,30 +18,56 @@ namespace LastLight
         public static float Stability { get; private set; } = 100f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Stability = 100f; }
+        private static void Reset()
+        {
+            Stability = 100f;
+        }
 
         // ------------------------------------------------------------------ queries
 
         /// <summary>The ancient reactor chamber (not buildable).</summary>
-        public static bool IsReserved(int floor, int col) { return floor == 1 && col == 4; }
+        public static bool IsReserved(int floor, int col)
+        {
+            return floor == 1 && col == 4;
+        }
 
-        public static bool IsBuilt(RoomState r) { return r.readyAt <= GameState.NowD; }
+        public static bool IsBuilt(RoomState roomState)
+        {
+            return roomState.readyAt <= GameState.NowD;
+        }
 
         public static int BuiltCount(string defId)
         {
-            int n = 0;
-            foreach (RoomState r in GameState.Data.rooms) if (r.defId == defId && IsBuilt(r)) n++;
-            return n;
+            int count = 0;
+            foreach (RoomState room in GameState.Data.rooms)
+            {
+                if (room.defId == defId && IsBuilt(room))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public static int Population { get { return PopulationBase + 3 * BuiltCount("habitat"); } }
 
-        public static bool IsInjured(SpecialistState s) { return s.injuredUntil > GameState.NowD; }
+        public static bool IsInjured(SpecialistState specialistState)
+        {
+            return specialistState.injuredUntil > GameState.NowD;
+        }
 
         public static List<SpecialistState> Workers(int roomUid)
         {
             List<SpecialistState> list = new List<SpecialistState>();
-            foreach (SpecialistState s in GameState.Data.specialists) if (s.roomUid == roomUid) list.Add(s);
+            foreach (SpecialistState specialist in GameState.Data.specialists)
+            {
+                if (specialist.roomUid == roomUid)
+                {
+                    list.Add(specialist);
+                }
+            }
+
             return list;
         }
 
@@ -49,7 +75,14 @@ namespace LastLight
         public static float ModSum(string key)
         {
             float sum = 0f;
-            foreach (ModState m in GameState.Data.mods) if (m.key == key) sum += m.amount;
+            foreach (ModState mod in GameState.Data.mods)
+            {
+                if (mod.key == key)
+                {
+                    sum += mod.amount;
+                }
+            }
+
             return sum;
         }
 
@@ -60,34 +93,66 @@ namespace LastLight
 
         public static RoomStatus StatusOf(RoomState room)
         {
-            if (!IsBuilt(room)) return RoomStatus.Building;
+            if (!IsBuilt(room))
+            {
+                return RoomStatus.Building;
+            }
+
             RoomDef def = SliceConfig.Room(room.defId);
-            if (def.workers == 0) return RoomStatus.Idle;
+            if (def.workers == 0)
+            {
+                return RoomStatus.Idle;
+            }
+
             return ActiveWorkers(room) > 0 ? RoomStatus.Working : RoomStatus.Unstaffed;
         }
 
         public static int ActiveWorkers(RoomState room)
         {
-            int n = 0;
-            foreach (SpecialistState s in Workers(room.uid))
-                if (!IsInjured(s) && s.stamina >= MinStaminaToWork) n++;
-            return n;
+            int count = 0;
+            foreach (SpecialistState specialistState in Workers(room.uid))
+            {
+                if (!IsInjured(specialistState) && specialistState.stamina >= MinStaminaToWork)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public static float Efficiency(RoomState room)
         {
             RoomDef def = SliceConfig.Room(room.defId);
-            if (!IsBuilt(room)) return 0f;
+            if (!IsBuilt(room))
+            {
+                return 0f;
+            }
+
             int active = ActiveWorkers(room);
-            if (def.workers > 0 && active == 0) return 0f;
+            if (def.workers > 0 && active == 0)
+            {
+                return 0f;
+            }
 
             float eff = def.workers > 0 ? 0.6f + 0.4f * Mathf.Min(1f, active / (float)def.workers) : 1f;
-            foreach (SpecialistState s in Workers(room.uid))
+            foreach (SpecialistState specialistState in Workers(room.uid))
             {
-                if (IsInjured(s) || s.stamina < MinStaminaToWork) continue;
-                SpecialistDef sd = SliceConfig.Specialist(s.id);
-                if (sd.skill == def.skill) eff += 0.25f;
-                if (s.id == "maya" && def.skill == "engineering") eff += 0.10f;
+                if (IsInjured(specialistState) || specialistState.stamina < MinStaminaToWork)
+                {
+                    continue;
+                }
+
+                SpecialistDef sd = SliceConfig.Specialist(specialistState.id);
+                if (sd.skill == def.skill)
+                {
+                    eff += 0.25f;
+                }
+
+                if (specialistState.id == "maya" && def.skill == "engineering")
+                {
+                    eff += 0.10f;
+                }
             }
             eff *= 1f + 0.25f * (room.level - 1);
             return eff;
@@ -99,7 +164,7 @@ namespace LastLight
         /// <param name="gentle">Offline catch-up: resources never fall below zero and nothing penalises the player.</param>
         public static void Step(float dt, bool gentle = false)
         {
-            SaveData d = GameState.Data;
+            SaveData saveData = GameState.Data;
             double now = GameState.NowD;
             CleanModifiers(now);
 
@@ -107,27 +172,52 @@ namespace LastLight
             bool irisLeads = false;
             RoomState command = GameState.FirstRoomOf("command");
             if (command != null)
-                foreach (SpecialistState s in Workers(command.uid)) if (s.id == "iris" && !IsInjured(s)) irisLeads = true;
-            if (irisLeads) stabMult *= 1.05f;
+            {
+                foreach (SpecialistState specialistState in Workers(command.uid))
+                {
+                    if (specialistState.id == "iris" && !IsInjured(specialistState))
+                    {
+                        irisLeads = true;
+                    }
+                }
+            }
+
+            if (irisLeads)
+            {
+                stabMult *= 1.05f;
+            }
 
             float[] net = new float[4]; // energy, food, water, materials
-            foreach (RoomState room in d.rooms)
+            foreach (RoomState room in saveData.rooms)
             {
-                if (!IsBuilt(room)) continue;
+                if (!IsBuilt(room))
+                {
+                    continue;
+                }
+
                 RoomDef def = SliceConfig.Room(room.defId);
                 float eff = Efficiency(room);
 
                 bool starved = false;
-                foreach (CostDef c in def.consumes)
+                foreach (CostDef consume in def.consumes)
                 {
-                    float perMin = c.amount * Mult("cons", c.res);
-                    if (GameState.Get(c.res) <= 0.01f && !gentle) starved = true;
-                    Accumulate(net, c.res, -perMin);
+                    float perMin = consume.amount * Mult("cons", consume.res);
+                    if (GameState.Get(consume.res) <= 0.01f && !gentle)
+                    {
+                        starved = true;
+                    }
+
+                    Accumulate(net, consume.res, -perMin);
                 }
-                if (starved) eff *= 0.3f;
+                if (starved)
+                {
+                    eff *= 0.3f;
+                }
 
                 if (!string.IsNullOrEmpty(def.produces))
+                {
                     Accumulate(net, def.produces, def.perMinute * eff * stabMult * Mult("prod", def.produces));
+                }
             }
 
             // Colonists eat and drink.
@@ -142,12 +232,16 @@ namespace LastLight
             Accumulate(net, Res.Materials, ModSum("flat:" + Res.Materials));
 
             string[] keys = { Res.Energy, Res.Food, Res.Water, Res.Materials };
-            for (int i = 0; i < keys.Length; i++)
+            for (int keyIndex = 0; keyIndex < keys.Length; keyIndex++)
             {
-                Rates[keys[i]] = net[i];
-                float next = GameState.Get(keys[i]) + net[i] * dt / 60f;
-                if (gentle) next = Mathf.Max(next, Mathf.Min(GameState.Get(keys[i]), 5f));
-                GameState.Set(keys[i], next);
+                Rates[keys[keyIndex]] = net[keyIndex];
+                float next = GameState.Get(keys[keyIndex]) + net[keyIndex] * dt / 60f;
+                if (gentle)
+                {
+                    next = Mathf.Max(next, Mathf.Min(GameState.Get(keys[keyIndex]), 5f));
+                }
+
+                GameState.Set(keys[keyIndex], next);
             }
 
             StepStamina(dt);
@@ -158,69 +252,125 @@ namespace LastLight
         {
             switch (res)
             {
-                case Res.Energy: net[0] += amount; break;
-                case Res.Food: net[1] += amount; break;
-                case Res.Water: net[2] += amount; break;
-                case Res.Materials: net[3] += amount; break;
+                case Res.Energy:
+                    net[0] += amount;
+                    break;
+                case Res.Food:
+                    net[1] += amount;
+                    break;
+                case Res.Water:
+                    net[2] += amount;
+                    break;
+                case Res.Materials:
+                    net[3] += amount;
+                    break;
             }
         }
 
         private static void StepStamina(float dt)
         {
-            SliceData c = SliceConfig.Data;
+            SliceData sliceData = SliceConfig.Data;
             double now = GameState.NowD;
-            foreach (SpecialistState s in GameState.Data.specialists)
+            foreach (SpecialistState specialist in GameState.Data.specialists)
             {
-                if (s.injuredUntil > 0 && s.injuredUntil <= now) s.injuredUntil = 0;
-                if (IsInjured(s)) { s.stamina = 0f; continue; }
+                if (specialist.injuredUntil > 0 && specialist.injuredUntil <= now)
+                {
+                    specialist.injuredUntil = 0;
+                }
 
-                RoomState room = s.roomUid != 0 ? GameState.Room(s.roomUid) : null;
-                bool onExpedition = GameState.Data.expedition.status == "travelling" && GameState.Data.expedition.team.Contains(s.id);
+                if (IsInjured(specialist))
+                {
+                    specialist.stamina = 0f;
+                    continue;
+                }
+
+                RoomState room = specialist.roomUid != 0 ? GameState.Room(specialist.roomUid) : null;
+                bool onExpedition = GameState.Data.expedition.status == "travelling" && GameState.Data.expedition.team.Contains(specialist.id);
                 float delta;
-                if (onExpedition) delta = 0f;
-                else if (room == null || !IsBuilt(room)) delta = c.staminaRestIdle;
-                else if (room.defId == "habitat") delta = c.staminaRestHabitat;
-                else if (SliceConfig.Room(room.defId).workers > 0) delta = -c.staminaDrainPerSecond;
-                else delta = c.staminaRestIdle;
+                if (onExpedition)
+                {
+                    delta = 0f;
+                }
+                else if (room == null || !IsBuilt(room))
+                {
+                    delta = sliceData.staminaRestIdle;
+                }
+                else if (room.defId == "habitat")
+                {
+                    delta = sliceData.staminaRestHabitat;
+                }
+                else if (SliceConfig.Room(room.defId).workers > 0)
+                {
+                    delta = -sliceData.staminaDrainPerSecond;
+                }
+                else
+                {
+                    delta = sliceData.staminaRestIdle;
+                }
 
-                if (delta > 0 && s.id == "jonas") delta *= 1.15f;
-                if (delta > 0 && HasHealerInHabitat()) delta *= 1.15f;
-                s.stamina = Mathf.Clamp(s.stamina + delta * dt, 0f, 100f);
+                if (delta > 0 && specialist.id == "jonas")
+                {
+                    delta *= 1.15f;
+                }
+
+                if (delta > 0 && HasHealerInHabitat())
+                {
+                    delta *= 1.15f;
+                }
+
+                specialist.stamina = Mathf.Clamp(specialist.stamina + delta * dt, 0f, 100f);
             }
         }
 
         private static bool HasHealerInHabitat()
         {
             SpecialistState jonas = GameState.Specialist("jonas");
-            if (jonas == null || jonas.roomUid == 0) return false;
-            RoomState r = GameState.Room(jonas.roomUid);
-            return r != null && r.defId == "habitat" && IsBuilt(r) && !IsInjured(jonas);
+            if (jonas == null || jonas.roomUid == 0)
+            {
+                return false;
+            }
+
+            RoomState roomState = GameState.Room(jonas.roomUid);
+            return roomState != null && roomState.defId == "habitat" && IsBuilt(roomState) && !IsInjured(jonas);
         }
 
         private static void CleanModifiers(double now)
         {
             List<ModState> mods = GameState.Data.mods;
-            for (int i = mods.Count - 1; i >= 0; i--)
+            for (int index = mods.Count - 1; index >= 0; index--)
             {
-                ModState m = mods[i];
-                bool expired = m.expiresAt > 0 && m.expiresAt <= now;
-                bool ended = !string.IsNullOrEmpty(m.endFlag) && GameState.HasFlag(m.endFlag);
-                if (expired || ended) mods.RemoveAt(i);
+                ModState mod = mods[index];
+                bool expired = mod.expiresAt > 0 && mod.expiresAt <= now;
+                bool ended = !string.IsNullOrEmpty(mod.endFlag) && GameState.HasFlag(mod.endFlag);
+                if (expired || ended)
+                {
+                    mods.RemoveAt(index);
+                }
             }
         }
 
         public static void UpdateStability()
         {
-            float e = Mathf.Min(1f, GameState.Get(Res.Energy) / 60f);
-            float f = Mathf.Min(1f, GameState.Get(Res.Food) / 60f);
-            float w = Mathf.Min(1f, GameState.Get(Res.Water) / 60f);
+            float energyFactor = Mathf.Min(1f, GameState.Get(Res.Energy) / 60f);
+            float foodFactor = Mathf.Min(1f, GameState.Get(Res.Food) / 60f);
+            float width = Mathf.Min(1f, GameState.Get(Res.Water) / 60f);
             float stamina = 0f;
-            foreach (SpecialistState s in GameState.Data.specialists) stamina += s.stamina / 100f;
+            foreach (SpecialistState specialist in GameState.Data.specialists)
+            {
+                stamina += specialist.stamina / 100f;
+            }
+
             stamina /= Mathf.Max(1, GameState.Data.specialists.Count);
 
-            float score = 100f * (0.3f * e + 0.2f * f + 0.2f * w + 0.15f * stamina + 0.15f);
-            foreach (MemoryEntry m in GameState.Data.memory)
-                if (m.kind == "callback" && m.state == "active") score -= 8f;
+            float score = 100f * (0.3f * energyFactor + 0.2f * foodFactor + 0.2f * width + 0.15f * stamina + 0.15f);
+            foreach (MemoryEntry memoryEntry in GameState.Data.memory)
+            {
+                if (memoryEntry.kind == "callback" && memoryEntry.state == "active")
+                {
+                    score -= 8f;
+                }
+            }
+
             score += ModSum("stab");
             Stability = Mathf.Clamp(score, 0f, 100f);
         }
@@ -232,7 +382,10 @@ namespace LastLight
             const float step = 15f;
             int steps = Mathf.Min(2000, Mathf.CeilToInt((float)seconds / step));
             float dt = (float)seconds / Mathf.Max(1, steps);
-            for (int i = 0; i < steps; i++) Step(dt, true);
+            for (int stepIndex = 0; stepIndex < steps; stepIndex++)
+            {
+                Step(dt, true);
+            }
         }
 
         // ------------------------------------------------------------------ actions
@@ -241,11 +394,31 @@ namespace LastLight
         {
             built = null;
             RoomDef def = SliceConfig.Room(defId);
-            if (def == null || !def.buildable) return "That room cannot be built.";
-            if (col < 0 || col >= SliceConfig.Data.columns || floor < 0 || floor >= SliceConfig.Data.floors) return "Invalid location.";
-            if (IsReserved(floor, col)) return "That chamber is sealed.";
-            if (GameState.RoomAt(floor, col) != null) return "That spot is taken.";
-            if (!GameState.CanAfford(def.cost)) return "Not enough materials.";
+            if (def == null || !def.buildable)
+            {
+                return "That room cannot be built.";
+            }
+
+            if (col < 0 || col >= SliceConfig.Data.columns || floor < 0 || floor >= SliceConfig.Data.floors)
+            {
+                return "Invalid location.";
+            }
+
+            if (IsReserved(floor, col))
+            {
+                return "That chamber is sealed.";
+            }
+
+            if (GameState.RoomAt(floor, col) != null)
+            {
+                return "That spot is taken.";
+            }
+
+            if (!GameState.CanAfford(def.cost))
+            {
+                return "Not enough materials.";
+            }
+
             GameState.Pay(def.cost);
             built = new RoomState { uid = GameState.NextId(), defId = defId, floor = floor, col = col, level = 1, readyAt = GameState.NowD + def.buildSeconds };
             GameState.Data.rooms.Add(built);
@@ -254,15 +427,34 @@ namespace LastLight
             return null;
         }
 
-        public static int UpgradeCost(RoomState room) { return 60 * room.level; }
+        public static int UpgradeCost(RoomState room)
+        {
+            return 60 * room.level;
+        }
 
         public static string Upgrade(RoomState room)
         {
             RoomDef def = SliceConfig.Room(room.defId);
-            if (!IsBuilt(room)) return "Room is still being built.";
-            if (room.level >= 3) return "Room is at maximum level.";
-            if (def.id == "command") return "The Command Center cannot be upgraded in this build.";
-            if (GameState.Get(Res.Materials) < UpgradeCost(room)) return "Not enough materials.";
+            if (!IsBuilt(room))
+            {
+                return "Room is still being built.";
+            }
+
+            if (room.level >= 3)
+            {
+                return "Room is at maximum level.";
+            }
+
+            if (def.id == "command")
+            {
+                return "The Command Center cannot be upgraded in this build.";
+            }
+
+            if (GameState.Get(Res.Materials) < UpgradeCost(room))
+            {
+                return "Not enough materials.";
+            }
+
             GameState.Add(Res.Materials, -UpgradeCost(room));
             room.level++;
             room.readyAt = GameState.NowD + 8;
@@ -271,15 +463,36 @@ namespace LastLight
             return null;
         }
 
-        public static string Assign(SpecialistState s, RoomState room)
+        public static string Assign(SpecialistState specialistState, RoomState room)
         {
-            if (room == null) { s.roomUid = 0; GameState.RaiseChanged(); return null; }
+            if (room == null)
+            {
+                specialistState.roomUid = 0;
+                GameState.RaiseChanged();
+                return null;
+            }
             RoomDef def = SliceConfig.Room(room.defId);
-            if (!IsBuilt(room)) return "The room is still being built.";
-            if (s.roomUid == room.uid) return null;
-            if (GameState.Data.expedition.status == "travelling" && GameState.Data.expedition.team.Contains(s.id)) return s.id + " is away on an expedition.";
-            if (Workers(room.uid).Count >= Mathf.Max(1, def.workers)) return "This room is full.";
-            s.roomUid = room.uid;
+            if (!IsBuilt(room))
+            {
+                return "The room is still being built.";
+            }
+
+            if (specialistState.roomUid == room.uid)
+            {
+                return null;
+            }
+
+            if (GameState.Data.expedition.status == "travelling" && GameState.Data.expedition.team.Contains(specialistState.id))
+            {
+                return specialistState.id + " is away on an expedition.";
+            }
+
+            if (Workers(room.uid).Count >= Mathf.Max(1, def.workers))
+            {
+                return "This room is full.";
+            }
+
+            specialistState.roomUid = room.uid;
             GameState.RaiseChanged();
             return null;
         }
@@ -288,17 +501,32 @@ namespace LastLight
         public static void AutoAssign(RoomState room)
         {
             RoomDef def = SliceConfig.Room(room.defId);
-            if (def.workers == 0) return;
+            if (def.workers == 0)
+            {
+                return;
+            }
+
             SpecialistState best = null;
             int bestScore = -1;
-            foreach (SpecialistState s in GameState.Data.specialists)
+            foreach (SpecialistState specialist in GameState.Data.specialists)
             {
-                if (s.roomUid != 0 || IsInjured(s)) continue;
-                SpecialistDef sd = SliceConfig.Specialist(s.id);
+                if (specialist.roomUid != 0 || IsInjured(specialist))
+                {
+                    continue;
+                }
+
+                SpecialistDef sd = SliceConfig.Specialist(specialist.id);
                 int score = sd.skill == def.skill ? 2 : (sd.skill == "exploration" || sd.skill == "leadership" ? 0 : 1);
-                if (score > bestScore) { best = s; bestScore = score; }
+                if (score > bestScore)
+                {
+                    best = specialist;
+                    bestScore = score;
+                }
             }
-            if (best != null && bestScore > 0) Assign(best, room);
+            if (best != null && bestScore > 0)
+            {
+                Assign(best, room);
+            }
         }
     }
 }

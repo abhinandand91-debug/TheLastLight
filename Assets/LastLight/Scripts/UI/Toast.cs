@@ -13,7 +13,10 @@ namespace LastLight
         private Sequence sequence;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { instance = null; }
+        private static void Reset()
+        {
+            instance = null;
+        }
 
         public static void Create(Transform canvas)
         {
@@ -25,18 +28,22 @@ namespace LastLight
             bg.raycastTarget = false;
             UIB.Fixed(rt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 150), new Vector2(760, 70));
 
-            Toast t = rt.gameObject.AddComponent<Toast>();
-            t.group = rt.gameObject.AddComponent<CanvasGroup>();
-            t.group.alpha = 0f;
-            t.group.blocksRaycasts = false;
-            t.label = UIB.Label(rt, "", 24, Color.white);
-            UIB.Stretch(t.label.rectTransform, 16, 4, 16, 4);
-            instance = t;
+            Toast toast = rt.gameObject.AddComponent<Toast>();
+            toast.group = rt.gameObject.AddComponent<CanvasGroup>();
+            toast.group.alpha = 0f;
+            toast.group.blocksRaycasts = false;
+            toast.label = UIB.Label(rt, "", 24, Color.white);
+            UIB.Stretch(toast.label.rectTransform, 16, 4, 16, 4);
+            instance = toast;
         }
 
         public static void Show(string message)
         {
-            if (instance == null) { Debug.Log("[Toast] " + message); return; }
+            if (instance == null)
+            {
+                Debug.Log("[Toast] " + message);
+                return;
+            }
             instance.Display(message);
         }
 
@@ -47,7 +54,7 @@ namespace LastLight
             group.alpha = 1f;
             sequence = DOTween.Sequence().SetUpdate(true);
             sequence.AppendInterval(1.8f);
-            sequence.Append(DOTween.To(() => group.alpha, v => group.alpha = v, 0f, 0.35f));
+            sequence.Append(DOTween.To(() => group.alpha, fadeAlpha => group.alpha = fadeAlpha, 0f, 0.35f));
         }
     }
 }

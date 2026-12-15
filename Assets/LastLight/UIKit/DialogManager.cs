@@ -14,6 +14,31 @@ namespace LastLight.UIKit
     /// </summary>
     public class DialogManager : MonoBehaviour
     {
+
+        //--------- Unity Methods ------
+        // ------------------------------------------------------------------ per frame
+
+        protected virtual void Update()
+        {
+            Dialog top = CurrentDialog;
+            if (top != null && !top.IsClosing)
+            {
+                top.UpdateCall();
+            }
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Escape) && !AlertManager.HasActiveAlert)
+            {
+                HandleBackButton();
+            }
+#endif
+        }
+
+        protected virtual void OnDestroy()
+        {
+            StopAllCoroutines();
+        }
+        //--------- Unity Methods ------
         private struct ShowRequest
         {
             public Type Type;
@@ -100,7 +125,10 @@ namespace LastLight.UIKit
             DialogCanvasType canvasType = DialogCanvasType.ScreenSpaceOverlay) where T : Dialog
         {
             factories[typeof(T)] = factory;
-            if (database != null) database.Register(typeof(T).Name, priority, destroyOnClose, entry, exit, canvasType);
+            if (database != null)
+            {
+                database.Register(typeof(T).Name, priority, destroyOnClose, entry, exit, canvasType);
+            }
         }
 
         // ------------------------------------------------------------------ public API
@@ -136,29 +164,43 @@ namespace LastLight.UIKit
             };
 
             if (info.priority == 0)
+            {
                 operations.Enqueue(ShowRoutine(request));
+            }
             else
+            {
                 InsertPriorityRequest(request);
+            }
 
             EnsureRunning();
         }
 
         public T GetDialogFromDisplayStack<T>() where T : Dialog
         {
-            for (int i = stack.Count - 1; i >= 0; i--)
+            for (int index = stack.Count - 1; index >= 0; index--)
             {
-                T match = stack[i] as T;
-                if (match != null && match.GetType() == typeof(T)) return match;
+                T match = stack[index] as T;
+                if (match != null && match.GetType() == typeof(T))
+                {
+                    return match;
+                }
             }
             return null;
         }
 
-        public bool IsDialogShown<T>() where T : Dialog { return GetDialogFromDisplayStack<T>() != null; }
+        public bool IsDialogShown<T>() where T : Dialog
+        {
+            return GetDialogFromDisplayStack<T>() != null;
+        }
 
         /// <summary>Requests closing a dialog (normally reached through <see cref="Dialog.OnCloseDialog"/>).</summary>
         public void RequestClose(Dialog dialog, CloseDialogType closeType)
         {
-            if (dialog == null) return;
+            if (dialog == null)
+            {
+                return;
+            }
+
             operations.Enqueue(CloseRoutine(dialog, closeType));
             EnsureRunning();
         }
@@ -167,7 +209,10 @@ namespace LastLight.UIKit
         public void CloseAllImmediately()
         {
             priorityQueue.Clear();
-            while (stack.Count > 0) FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, false);
+            while (stack.Count > 0)
+            {
+                FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, false);
+            }
         }
 
         /// <summary>
@@ -176,8 +221,16 @@ namespace LastLight.UIKit
         public bool HandleBackButton()
         {
             Dialog top = CurrentDialog;
-            if (top == null) return false;
-            if (IsTransitioning || top.IsClosing) return true;
+            if (top == null)
+            {
+                return false;
+            }
+
+            if (IsTransitioning || top.IsClosing)
+            {
+                return true;
+            }
+
             top.OnBackButtonClicked();
             return true;
         }
@@ -186,7 +239,10 @@ namespace LastLight.UIKit
 
         private void EnsureRunning()
         {
-            if (!running && isActiveAndEnabled) StartCoroutine(Run());
+            if (!running && isActiveAndEnabled)
+            {
+                StartCoroutine(Run());
+            }
         }
 
         private IEnumerator Run()
@@ -207,7 +263,11 @@ namespace LastLight.UIKit
                 {
                     ShowRequest next = priorityQueue[0];
                     priorityQueue.RemoveAt(0);
-                    if (!firstQueued) yield return priorityDelay;
+                    if (!firstQueued)
+                    {
+                        yield return priorityDelay;
+                    }
+
                     firstQueued = false;
                     transitioning = true;
                     yield return ShowRoutine(next);
@@ -223,9 +283,13 @@ namespace LastLight.UIKit
         {
             // Stable insert: lower priority number first, then arrival order.
             int index = priorityQueue.Count;
-            for (int i = 0; i < priorityQueue.Count; i++)
+            for (int priorityQueueIndex = 0; priorityQueueIndex < priorityQueue.Count; priorityQueueIndex++)
             {
-                if (priorityQueue[i].Priority > request.Priority) { index = i; break; }
+                if (priorityQueue[priorityQueueIndex].Priority > request.Priority)
+                {
+                    index = priorityQueueIndex;
+                    break;
+                }
             }
             priorityQueue.Insert(index, request);
         }
@@ -235,7 +299,10 @@ namespace LastLight.UIKit
         private IEnumerator ShowRoutine(ShowRequest request)
         {
             Dialog dialog = GetOrCreate(request.Type);
-            if (dialog == null) yield break;
+            if (dialog == null)
+            {
+                yield break;
+            }
 
             if (stack.Contains(dialog))
             {
@@ -245,7 +312,10 @@ namespace LastLight.UIKit
             }
 
             ApplyPreDisplayAction(request.PreAction);
-            if (CurrentDialog != null) CurrentDialog.SetInteractable(false);
+            if (CurrentDialog != null)
+            {
+                CurrentDialog.SetInteractable(false);
+            }
 
             dialog.DialogPreAction = request.PreAction;
             dialog.IsClosing = false;
@@ -260,7 +330,13 @@ namespace LastLight.UIKit
 
             bool done = false;
             utility.PerformEntryAnimation(dialog, dialog.EntryAnimation,
-                () => { if (dialog != null) dialog.OnEntryAnimationStart(); },
+                () =>
+                {
+                    if (dialog != null)
+                    {
+                        dialog.OnEntryAnimationStart();
+                    }
+                },
                 () => done = true);
             yield return WaitUntilDone(() => done || dialog == null);
 
@@ -269,24 +345,39 @@ namespace LastLight.UIKit
                 // A timed out / interrupted animation must still leave a usable dialog behind.
                 dialog.DialogCanvas.enabled = true;
                 dialog.ResetVisualState();
-                if (stack.Contains(dialog) && CurrentDialog == dialog) dialog.OnEntryAnimationComplete();
+                if (stack.Contains(dialog) && CurrentDialog == dialog)
+                {
+                    dialog.OnEntryAnimationComplete();
+                }
             }
         }
 
         private IEnumerator CloseRoutine(Dialog dialog, CloseDialogType closeType)
         {
-            if (dialog == null || dialog.IsClosing || !stack.Contains(dialog)) yield break;
+            if (dialog == null || dialog.IsClosing || !stack.Contains(dialog))
+            {
+                yield break;
+            }
 
             dialog.IsClosing = true;
             dialog.SetInteractable(false);
 
             bool done = false;
             utility.PerformExitAnimation(dialog, dialog.ExitAnimation,
-                () => { if (dialog != null) dialog.OnExitAnimationStart(); },
+                () =>
+                {
+                    if (dialog != null)
+                    {
+                        dialog.OnExitAnimationStart();
+                    }
+                },
                 () => done = true);
             yield return WaitUntilDone(() => done || dialog == null);
 
-            if (dialog != null) FinishClose(dialog, closeType, true);
+            if (dialog != null)
+            {
+                FinishClose(dialog, closeType, true);
+            }
         }
 
         private IEnumerator WaitUntilDone(Func<bool> predicate)
@@ -308,10 +399,18 @@ namespace LastLight.UIKit
             switch (action)
             {
                 case DialogPreDisplayAction.eCloseAllPreviousDialog:
-                    while (stack.Count > 0) FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, true);
+                    while (stack.Count > 0)
+                    {
+                        FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, true);
+                    }
+
                     break;
                 case DialogPreDisplayAction.eClosePreviousDialog:
-                    if (stack.Count > 0) FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, true);
+                    if (stack.Count > 0)
+                    {
+                        FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, true);
+                    }
+
                     break;
             }
         }
@@ -319,7 +418,10 @@ namespace LastLight.UIKit
         /// <summary>Removes a dialog from the stack (no animation) and reveals / notifies the one beneath.</summary>
         private void FinishClose(Dialog dialog, CloseDialogType closeType, bool notifyPrevious)
         {
-            if (dialog == null) return;
+            if (dialog == null)
+            {
+                return;
+            }
 
             bool wasTop = CurrentDialog == dialog;
             DialogInteractionData data = new DialogInteractionData(dialog.ID, dialog.DataToPreviousDialog);
@@ -344,7 +446,11 @@ namespace LastLight.UIKit
 
             if (closeType == CloseDialogType.eCloseAllDialogs)
             {
-                while (stack.Count > 0) FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, false);
+                while (stack.Count > 0)
+                {
+                    FinishClose(stack[stack.Count - 1], CloseDialogType.eCloseCurrentDialog, false);
+                }
+
                 return;
             }
 
@@ -353,7 +459,10 @@ namespace LastLight.UIKit
             {
                 top.transform.SetAsLastSibling();
                 top.SetInteractable(true);
-                if (notifyPrevious) top.OnDialogAboveClosed(data);
+                if (notifyPrevious)
+                {
+                    top.OnDialogAboveClosed(data);
+                }
             }
         }
 
@@ -362,7 +471,11 @@ namespace LastLight.UIKit
         private DialogDataHolder.DialogInfo GetOrRegisterInfo(Type type)
         {
             DialogDataHolder.DialogInfo info;
-            if (database.TryGetByName(type.Name, out info)) return info;
+            if (database.TryGetByName(type.Name, out info))
+            {
+                return info;
+            }
+
             Debug.LogWarning("DialogManager: '" + type.Name + "' is not in the dialog database, registering defaults.", this);
             return database.Register(type.Name);
         }
@@ -370,7 +483,10 @@ namespace LastLight.UIKit
         private Dialog GetOrCreate(Type type)
         {
             Dialog dialog;
-            if (pool.TryGetValue(type, out dialog) && dialog != null) return dialog;
+            if (pool.TryGetValue(type, out dialog) && dialog != null)
+            {
+                return dialog;
+            }
 
             DialogDataHolder.DialogInfo info = GetOrRegisterInfo(type);
 
@@ -378,7 +494,10 @@ namespace LastLight.UIKit
             if (factories.TryGetValue(type, out factory))
             {
                 dialog = factory();
-                if (dialog != null) dialog.gameObject.SetActive(false);
+                if (dialog != null)
+                {
+                    dialog.gameObject.SetActive(false);
+                }
             }
             else
             {
@@ -414,26 +533,12 @@ namespace LastLight.UIKit
         private Transform GetCanvasTransform(DialogCanvasType type)
         {
             Canvas canvas = type == DialogCanvasType.ScreenSpaceCamera ? canvases.m_ScreenSpaceCamera : canvases.m_OverlayCanvas;
-            if (canvas == null) canvas = canvases.m_OverlayCanvas != null ? canvases.m_OverlayCanvas : canvases.m_ScreenSpaceCamera;
+            if (canvas == null)
+            {
+                canvas = canvases.m_OverlayCanvas != null ? canvases.m_OverlayCanvas : canvases.m_ScreenSpaceCamera;
+            }
+
             return canvas.transform;
-        }
-
-        // ------------------------------------------------------------------ per frame
-
-        protected virtual void Update()
-        {
-            Dialog top = CurrentDialog;
-            if (top != null && !top.IsClosing) top.UpdateCall();
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.Escape) && !AlertManager.HasActiveAlert)
-                HandleBackButton();
-#endif
-        }
-
-        protected virtual void OnDestroy()
-        {
-            StopAllCoroutines();
         }
     }
 }

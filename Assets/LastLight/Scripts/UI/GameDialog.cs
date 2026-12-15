@@ -24,6 +24,14 @@ namespace LastLight
         protected virtual string Title { get { return GetType().Name; } }
         protected virtual bool CloseOnDimTap { get { return true; } }
 
+        //--------- Unity Methods ------
+        protected override void OnDestroy()
+        {
+            Unsubscribe();
+            base.OnDestroy();
+        }
+
+        //--------- Unity Methods ------
         /// <summary>Creates a dialog instance of type T with its UI built. Used as DialogManager factory.</summary>
         public static T Create<T>() where T : GameDialog
         {
@@ -44,7 +52,13 @@ namespace LastLight
             UIB.Stretch(dim.rectTransform);
             Button dimButton = dim.gameObject.AddComponent<Button>();
             dimButton.transition = Selectable.Transition.None;
-            dimButton.onClick.AddListener(() => { if (CloseOnDimTap) OnBackButtonClicked(); });
+            dimButton.onClick.AddListener(() =>
+            {
+                if (CloseOnDimTap)
+                {
+                    OnBackButtonClicked();
+                }
+            });
 
             Image panel = UIB.Box(root, UIB.Panel, "Panel");
             UIB.Fixed(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, PanelSize);
@@ -65,13 +79,20 @@ namespace LastLight
         }
 
         /// <summary>Optional one-time content setup (called once after the frame is built).</summary>
-        protected virtual void Build() { }
+        protected virtual void Build()
+        { }
 
         /// <summary>Rebuild the content from the current game state.</summary>
         protected abstract void Refresh();
 
-        protected void AddTicker(Action action) { tickers.Add(action); }
-        protected void ClearTickers() { tickers.Clear(); }
+        protected void AddTicker(Action action)
+        {
+            tickers.Add(action);
+        }
+        protected void ClearTickers()
+        {
+            tickers.Clear();
+        }
 
         public override void UpdateDetails(object data)
         {
@@ -87,15 +108,26 @@ namespace LastLight
         public override void UpdateCall()
         {
             tickTimer += Time.unscaledDeltaTime;
-            if (tickTimer < 0.25f) return;
+            if (tickTimer < 0.25f)
+            {
+                return;
+            }
+
             tickTimer = 0f;
-            for (int i = 0; i < tickers.Count; i++) tickers[i]();
+            for (int tickerIndex = 0; tickerIndex < tickers.Count; tickerIndex++)
+            {
+                tickers[tickerIndex]();
+            }
         }
 
         protected override void OnEntryAnimationStart()
         {
             base.OnEntryAnimationStart();
-            if (!subscribed) { GameState.Changed += OnStateChanged; subscribed = true; }
+            if (!subscribed)
+            {
+                GameState.Changed += OnStateChanged;
+                subscribed = true;
+            }
             GameAudio.Play(GameAudio.Sfx.Open);
         }
 
@@ -105,20 +137,21 @@ namespace LastLight
             Unsubscribe();
         }
 
-        protected override void OnDestroy()
-        {
-            Unsubscribe();
-            base.OnDestroy();
-        }
-
         private void Unsubscribe()
         {
-            if (subscribed) { GameState.Changed -= OnStateChanged; subscribed = false; }
+            if (subscribed)
+            {
+                GameState.Changed -= OnStateChanged;
+                subscribed = false;
+            }
         }
 
         private void OnStateChanged()
         {
-            if (IsShown && !IsClosing && Body != null) Refresh();
+            if (IsShown && !IsClosing && Body != null)
+            {
+                Refresh();
+            }
         }
 
         protected void ClearBody()
@@ -129,7 +162,11 @@ namespace LastLight
 
         protected void Fail(string error)
         {
-            if (error == null) return;
+            if (error == null)
+            {
+                return;
+            }
+
             Toast.Show(error);
             GameAudio.Play(GameAudio.Sfx.Error);
         }
@@ -152,10 +189,10 @@ namespace LastLight
             RectTransform texts = UIB.NewRect(card.transform, "Texts");
             UIB.Size(texts.gameObject, -1, -1, 1);
             UIB.VGroup(texts.gameObject, 2, 0, true, false).childAlignment = TextAnchor.MiddleLeft;
-            Text t = UIB.Label(texts, title, 24, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Text s = UIB.Label(texts, subtitle, 19, new Color(0.3f, 0.3f, 0.35f), TextAnchor.MiddleLeft);
-            s.verticalOverflow = VerticalWrapMode.Overflow;
-            _ = t;
+            Text label = UIB.Label(texts, title, 24, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Text subtitleLabel = UIB.Label(texts, subtitle, 19, new Color(0.3f, 0.3f, 0.35f), TextAnchor.MiddleLeft);
+            subtitleLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            _ = label;
 
             button = null;
             if (buttonText != null)

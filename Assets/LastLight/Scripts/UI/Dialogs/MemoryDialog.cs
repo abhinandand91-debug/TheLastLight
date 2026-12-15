@@ -21,7 +21,10 @@ namespace LastLight
         protected override Vector2 PanelSize { get { return new Vector2(1100, 820); } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Investigated.Clear(); }
+        private static void Reset()
+        {
+            Investigated.Clear();
+        }
 
         public override void UpdateDetails(object data)
         {
@@ -34,23 +37,35 @@ namespace LastLight
         private void LogOpened()
         {
             Telemetry.Log("memory_opened", focusId != 0 ? "focus=" + focusId : "");
-            foreach (MemoryEntry m in GameState.Data.memory)
+            foreach (MemoryEntry memoryEntry in GameState.Data.memory)
             {
-                if (m.kind != "callback" || Investigated.Contains(m.id)) continue;
-                if (GameState.NowD - m.at < 600) { Investigated.Add(m.id); Telemetry.Log("callback_investigated", m.decisionId); }
+                if (memoryEntry.kind != "callback" || Investigated.Contains(memoryEntry.id))
+                {
+                    continue;
+                }
+
+                if (GameState.NowD - memoryEntry.at < 600)
+                {
+                    Investigated.Add(memoryEntry.id);
+                    Telemetry.Log("callback_investigated", memoryEntry.decisionId);
+                }
             }
         }
 
-        private static Color ChainColor(MemoryEntry m)
+        private static Color ChainColor(MemoryEntry memoryEntry)
         {
-            DecisionDef d = SliceConfig.Decision(m.decisionId);
-            string chain = d != null ? d.chain : "";
+            DecisionDef decisionDef = SliceConfig.Decision(memoryEntry.decisionId);
+            string chain = decisionDef != null ? decisionDef.chain : "";
             switch (chain)
             {
-                case "reactor": return new Color(0.95f, 0.6f, 0.15f);
-                case "water": return new Color(0.25f, 0.6f, 0.85f);
-                case "expedition": return new Color(0.6f, 0.4f, 0.85f);
-                default: return new Color(0.5f, 0.6f, 0.5f);
+                case "reactor":
+                    return new Color(0.95f, 0.6f, 0.15f);
+                case "water":
+                    return new Color(0.25f, 0.6f, 0.85f);
+                case "expedition":
+                    return new Color(0.6f, 0.4f, 0.85f);
+                default:
+                    return new Color(0.5f, 0.6f, 0.5f);
             }
         }
 
@@ -60,7 +75,7 @@ namespace LastLight
             cards.Clear();
 
             List<MemoryEntry> entries = new List<MemoryEntry>(GameState.Data.memory);
-            entries.Sort((a, b) => a.at.CompareTo(b.at));
+            entries.Sort((left, right) => left.at.CompareTo(right.at));
 
             RectTransform content = UIB.ScrollView(Body, out scroll);
             UIB.Stretch((RectTransform)scroll.transform);
@@ -72,7 +87,10 @@ namespace LastLight
                 return;
             }
 
-            foreach (MemoryEntry m in entries) Card(content, m);
+            foreach (MemoryEntry entry in entries)
+            {
+                Card(content, entry);
+            }
 
             if (scrollPending)
             {
@@ -85,18 +103,26 @@ namespace LastLight
         {
             yield return null;
             yield return null;
-            if (scroll == null) yield break;
+            if (scroll == null)
+            {
+                yield break;
+            }
+
             int index = entries.Count - 1;
-            if (focusId != 0) index = Mathf.Max(0, entries.FindIndex(e => e.id == focusId));
+            if (focusId != 0)
+            {
+                index = Mathf.Max(0, entries.FindIndex(entry => entry.id == focusId));
+            }
+
             scroll.verticalNormalizedPosition = entries.Count <= 1 ? 1f : Mathf.Clamp01(1f - index / (float)(entries.Count - 1));
         }
 
-        private void Card(RectTransform content, MemoryEntry m)
+        private void Card(RectTransform content, MemoryEntry memoryEntry)
         {
-            Color chain = ChainColor(m);
-            bool focused = m.id == focusId;
+            Color chain = ChainColor(memoryEntry);
+            bool focused = memoryEntry.id == focusId;
             Image card = UIB.Box(content, focused ? new Color(1f, 0.96f, 0.8f) : UIB.Card, "Card");
-            cards[m.id] = card.rectTransform;
+            cards[memoryEntry.id] = card.rectTransform;
             UIB.HGroup(card.gameObject, 12, 10);
 
             Image bar = UIB.Box(card.transform, chain, "ChainBar");
@@ -106,21 +132,24 @@ namespace LastLight
             UIB.Size(col.gameObject, -1, -1, 1);
             UIB.VGroup(col.gameObject, 3, 0, true, false).childAlignment = TextAnchor.UpperLeft;
 
-            string stateName = m.state == "active" ? "ACTIVE" : (m.state == "permanent" ? "PERMANENT" : "RESOLVED");
-            Color stateColor = m.state == "active" ? UIB.Red : (m.state == "permanent" ? UIB.Blue : UIB.Green);
-            string time = GameState.ColonyClock(m.at) + (m.awayEligible ? "   (happened while you were away)" : "");
-            UIB.Label(col, time + "   |   " + (m.kind == "callback" ? "CONSEQUENCE" : "DECISION") + "   |   " + stateName, 17, stateColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIB.Label(col, m.title.ToUpperInvariant(), 25, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIB.Label(col, "\"" + m.text + "\"", 20, new Color(0.22f, 0.24f, 0.3f), TextAnchor.MiddleLeft, FontStyle.Italic);
-            if (!string.IsNullOrEmpty(m.effectText)) UIB.Label(col, "Effect: " + m.effectText, 18, new Color(0.5f, 0.35f, 0.1f), TextAnchor.MiddleLeft);
+            string stateName = memoryEntry.state == "active" ? "ACTIVE" : (memoryEntry.state == "permanent" ? "PERMANENT" : "RESOLVED");
+            Color stateColor = memoryEntry.state == "active" ? UIB.Red : (memoryEntry.state == "permanent" ? UIB.Blue : UIB.Green);
+            string time = GameState.ColonyClock(memoryEntry.at) + (memoryEntry.awayEligible ? "   (happened while you were away)" : "");
+            UIB.Label(col, time + "   |   " + (memoryEntry.kind == "callback" ? "CONSEQUENCE" : "DECISION") + "   |   " + stateName, 17, stateColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIB.Label(col, memoryEntry.title.ToUpperInvariant(), 25, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIB.Label(col, "\"" + memoryEntry.text + "\"", 20, new Color(0.22f, 0.24f, 0.3f), TextAnchor.MiddleLeft, FontStyle.Italic);
+            if (!string.IsNullOrEmpty(memoryEntry.effectText))
+            {
+                UIB.Label(col, "Effect: " + memoryEntry.effectText, 18, new Color(0.5f, 0.35f, 0.1f), TextAnchor.MiddleLeft);
+            }
 
-            MemoryEntry cause = m.causeId != 0 ? GameState.Memory(m.causeId) : null;
+            MemoryEntry cause = memoryEntry.causeId != 0 ? GameState.Memory(memoryEntry.causeId) : null;
             if (cause != null)
             {
                 UIB.Label(col, "This was enabled by your earlier choice: " + cause.title + " (" + GameState.ColonyClock(cause.at) + ")", 18, chain, TextAnchor.MiddleLeft, FontStyle.Bold);
             }
 
-            bool needsResponse = m.kind == "callback" && m.state == "active" && DecisionEngine.Pending(m.decisionId) != null;
+            bool needsResponse = memoryEntry.kind == "callback" && memoryEntry.state == "active" && DecisionEngine.Pending(memoryEntry.decisionId) != null;
             if (cause != null || needsResponse)
             {
                 RectTransform actions = UIB.NewRect(col, "Actions");
@@ -129,12 +158,17 @@ namespace LastLight
                 if (cause != null)
                 {
                     int causeId = cause.id;
-                    Button show = UIB.Button(actions, "Show the cause", UIB.Blue, () => { focusId = causeId; scrollPending = true; Refresh(); }, 19);
+                    Button show = UIB.Button(actions, "Show the cause", UIB.Blue, () =>
+                    {
+                        focusId = causeId;
+                        scrollPending = true;
+                        Refresh();
+                    }, 19);
                     UIB.Size(show.gameObject, 220, 48);
                 }
                 if (needsResponse)
                 {
-                    string decisionId = m.decisionId;
+                    string decisionId = memoryEntry.decisionId;
                     Button respond = UIB.Button(actions, "Respond", UIB.Red, () =>
                     {
                         GameDialogManager.Instance.ShowDialog<DecisionDialog>(decisionId);

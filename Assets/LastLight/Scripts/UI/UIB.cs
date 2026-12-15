@@ -25,12 +25,12 @@ namespace LastLight
             return (RectTransform)go.transform;
         }
 
-        public static void Stretch(RectTransform rt, float l = 0, float b = 0, float r = 0, float t = 0)
+        public static void Stretch(RectTransform rt, float left = 0, float bottom = 0, float right = 0, float top = 0)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(l, b);
-            rt.offsetMax = new Vector2(-r, -t);
+            rt.offsetMin = new Vector2(left, bottom);
+            rt.offsetMax = new Vector2(-right, -top);
         }
 
         /// <summary>Anchors by normalised corners plus pixel offsets.</summary>
@@ -64,74 +64,102 @@ namespace LastLight
             FontStyle style = FontStyle.Normal)
         {
             RectTransform rt = NewRect(parent, "Label");
-            Text t = rt.gameObject.AddComponent<Text>();
-            t.font = Art.Font;
-            t.fontSize = size;
-            t.fontStyle = style;
-            t.color = color ?? Ink;
-            t.alignment = anchor;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            t.text = content;
-            return t;
+            Text label = rt.gameObject.AddComponent<Text>();
+            label.font = Art.Font;
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = color ?? Ink;
+            label.alignment = anchor;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.raycastTarget = false;
+            label.text = content;
+            return label;
         }
 
         public static Button Button(Transform parent, string label, Color color, UnityAction onClick, int fontSize = 22)
         {
             Image img = Box(parent, color, "Button");
-            Button b = img.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            ColorBlock cb = b.colors;
+            Button button = img.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            ColorBlock cb = button.colors;
             cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
             cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             cb.disabledColor = new Color(0.75f, 0.75f, 0.75f, 0.7f);
-            b.colors = cb;
-            Text t = Label(img.transform, label, fontSize, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Stretch(t.rectTransform, 4, 2, 4, 2);
-            if (onClick != null) b.onClick.AddListener(onClick);
-            return b;
+            button.colors = cb;
+            Text buttonLabel = Label(img.transform, label, fontSize, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(buttonLabel.rectTransform, 4, 2, 4, 2);
+            if (onClick != null)
+            {
+                button.onClick.AddListener(onClick);
+            }
+
+            return button;
         }
 
-        public static void SetButtonLabel(Button b, string text)
+        public static void SetButtonLabel(Button button, string text)
         {
-            Text t = b.GetComponentInChildren<Text>();
-            if (t != null) t.text = text;
+            Text label = button.GetComponentInChildren<Text>();
+            if (label != null)
+            {
+                label.text = text;
+            }
         }
 
         public static LayoutElement Size(GameObject go, float width = -1, float height = -1, float flexW = -1, float flexH = -1)
         {
-            LayoutElement le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
-            if (width >= 0) le.preferredWidth = width;
-            if (height >= 0) le.preferredHeight = height;
-            if (flexW >= 0) le.flexibleWidth = flexW;
-            if (flexH >= 0) le.flexibleHeight = flexH;
+            LayoutElement le = go.GetComponent<LayoutElement>();
+            if (le == null)
+            {
+                le = go.AddComponent<LayoutElement>();
+            }
+
+            if (width >= 0)
+            {
+                le.preferredWidth = width;
+            }
+
+            if (height >= 0)
+            {
+                le.preferredHeight = height;
+            }
+
+            if (flexW >= 0)
+            {
+                le.flexibleWidth = flexW;
+            }
+
+            if (flexH >= 0)
+            {
+                le.flexibleHeight = flexH;
+            }
+
             return le;
         }
 
         public static VerticalLayoutGroup VGroup(GameObject go, float spacing = 8, int padding = 0, bool expandWidth = true, bool expandHeight = false)
         {
-            VerticalLayoutGroup v = go.AddComponent<VerticalLayoutGroup>();
-            v.spacing = spacing;
-            v.padding = new RectOffset(padding, padding, padding, padding);
-            v.childControlWidth = true;
-            v.childControlHeight = true;
-            v.childForceExpandWidth = expandWidth;
-            v.childForceExpandHeight = expandHeight;
-            return v;
+            VerticalLayoutGroup verticalLayoutGroup = go.AddComponent<VerticalLayoutGroup>();
+            verticalLayoutGroup.spacing = spacing;
+            verticalLayoutGroup.padding = new RectOffset(padding, padding, padding, padding);
+            verticalLayoutGroup.childControlWidth = true;
+            verticalLayoutGroup.childControlHeight = true;
+            verticalLayoutGroup.childForceExpandWidth = expandWidth;
+            verticalLayoutGroup.childForceExpandHeight = expandHeight;
+            return verticalLayoutGroup;
         }
 
         public static HorizontalLayoutGroup HGroup(GameObject go, float spacing = 8, int padding = 0, bool expandWidth = false, bool expandHeight = true)
         {
-            HorizontalLayoutGroup h = go.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = spacing;
-            h.padding = new RectOffset(padding, padding, padding, padding);
-            h.childControlWidth = true;
-            h.childControlHeight = true;
-            h.childForceExpandWidth = expandWidth;
-            h.childForceExpandHeight = expandHeight;
-            h.childAlignment = TextAnchor.MiddleLeft;
-            return h;
+            HorizontalLayoutGroup horizontalLayoutGroup = go.AddComponent<HorizontalLayoutGroup>();
+            horizontalLayoutGroup.spacing = spacing;
+            horizontalLayoutGroup.padding = new RectOffset(padding, padding, padding, padding);
+            horizontalLayoutGroup.childControlWidth = true;
+            horizontalLayoutGroup.childControlHeight = true;
+            horizontalLayoutGroup.childForceExpandWidth = expandWidth;
+            horizontalLayoutGroup.childForceExpandHeight = expandHeight;
+            horizontalLayoutGroup.childAlignment = TextAnchor.MiddleLeft;
+            return horizontalLayoutGroup;
         }
 
         /// <summary>Vertical scroll view; returns the content rect (a vertical layout group with a size fitter).</summary>
@@ -148,8 +176,8 @@ namespace LastLight
             content.anchorMax = new Vector2(1, 1);
             content.pivot = new Vector2(0.5f, 1);
             content.sizeDelta = Vector2.zero;
-            VerticalLayoutGroup v = VGroup(content.gameObject, 8, 10);
-            v.childAlignment = TextAnchor.UpperCenter;
+            VerticalLayoutGroup verticalLayoutGroup = VGroup(content.gameObject, 8, 10);
+            verticalLayoutGroup.childAlignment = TextAnchor.UpperCenter;
             ContentSizeFitter fitter = content.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
@@ -164,9 +192,9 @@ namespace LastLight
 
         public static void Clear(Transform parent)
         {
-            for (int i = parent.childCount - 1; i >= 0; i--)
+            for (int index = parent.childCount - 1; index >= 0; index--)
             {
-                Transform child = parent.GetChild(i);
+                Transform child = parent.GetChild(index);
                 child.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(child.gameObject);
             }
@@ -186,9 +214,21 @@ namespace LastLight
 
         public static string Duration(long seconds)
         {
-            if (seconds < 0) seconds = 0;
-            if (seconds >= 3600) return (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m";
-            if (seconds >= 60) return (seconds / 60) + "m " + (seconds % 60) + "s";
+            if (seconds < 0)
+            {
+                seconds = 0;
+            }
+
+            if (seconds >= 3600)
+            {
+                return (seconds / 3600) + "h " + ((seconds % 3600) / 60) + "m";
+            }
+
+            if (seconds >= 60)
+            {
+                return (seconds / 60) + "m " + (seconds % 60) + "s";
+            }
+
             return seconds + "s";
         }
     }

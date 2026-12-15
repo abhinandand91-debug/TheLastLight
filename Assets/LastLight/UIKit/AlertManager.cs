@@ -13,8 +13,30 @@ namespace LastLight.UIKit
     {
         private static int activeAlerts;
 
+        //--------- Unity Methods ------
+        // ------------------------------------------------------------------ per frame
+
+        protected virtual void Update()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                HandleBackButton();
+            }
+#endif
+        }
+
+        protected virtual void OnDestroy()
+        {
+            StopAllCoroutines();
+        }
+
+        //--------- Unity Methods ------
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { activeAlerts = 0; }
+        private static void ResetStatics()
+        {
+            activeAlerts = 0;
+        }
 
         /// <summary>True while at least one alert is visible or being shown (dialogs then ignore the back button).</summary>
         public static bool HasActiveAlert { get { return activeAlerts > 0; } }
@@ -76,7 +98,10 @@ namespace LastLight.UIKit
             UIAnimationType exit = UIAnimationType.Pop) where T : Alert
         {
             factories[typeof(T)] = factory;
-            if (database != null) database.Register(typeof(T).Name, entry, exit);
+            if (database != null)
+            {
+                database.Register(typeof(T).Name, entry, exit);
+            }
         }
 
         // ------------------------------------------------------------------ public API
@@ -104,13 +129,24 @@ namespace LastLight.UIKit
 
         public bool IsAlertShown<T>() where T : Alert
         {
-            for (int i = 0; i < stack.Count; i++) if (stack[i].GetType() == typeof(T)) return true;
+            for (int stackIndex = 0; stackIndex < stack.Count; stackIndex++)
+            {
+                if (stack[stackIndex].GetType() == typeof(T))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
         internal void RequestClose(Alert alert)
         {
-            if (alert == null) return;
+            if (alert == null)
+            {
+                return;
+            }
+
             operations.Enqueue(CloseRoutine(alert));
             EnsureRunning();
         }
@@ -119,8 +155,16 @@ namespace LastLight.UIKit
         public bool HandleBackButton()
         {
             Alert top = CurrentAlert;
-            if (top == null) return false;
-            if (!IsAlertAnimationCompleted || top.IsClosing) return true;
+            if (top == null)
+            {
+                return false;
+            }
+
+            if (!IsAlertAnimationCompleted || top.IsClosing)
+            {
+                return true;
+            }
+
             top.OnClickBackButton();
             return true;
         }
@@ -129,7 +173,10 @@ namespace LastLight.UIKit
 
         private void EnsureRunning()
         {
-            if (!running && isActiveAndEnabled) StartCoroutine(Run());
+            if (!running && isActiveAndEnabled)
+            {
+                StartCoroutine(Run());
+            }
         }
 
         private IEnumerator Run()
@@ -154,7 +201,10 @@ namespace LastLight.UIKit
             }
 
             ApplyPreDisplayAction(preAction);
-            if (CurrentAlert != null) CurrentAlert.SetInteractable(false);
+            if (CurrentAlert != null)
+            {
+                CurrentAlert.SetInteractable(false);
+            }
 
             alert.ClosedCallback = onClosed;
             alert.Begin();
@@ -167,7 +217,13 @@ namespace LastLight.UIKit
 
             bool done = false;
             animator.PerformEntryAnimation(alert, alert.EntryAnimationType,
-                () => { if (alert != null) alert.OnAlertEntryAnimStarted(); },
+                () =>
+                {
+                    if (alert != null)
+                    {
+                        alert.OnAlertEntryAnimStarted();
+                    }
+                },
                 () => done = true);
             yield return WaitUntilDone(() => done || alert == null);
 
@@ -175,24 +231,39 @@ namespace LastLight.UIKit
             {
                 alert.AlertCanvas.enabled = true;
                 alert.ResetVisualState();
-                if (CurrentAlert == alert) alert.OnAlertEntryAnimCompleted();
+                if (CurrentAlert == alert)
+                {
+                    alert.OnAlertEntryAnimCompleted();
+                }
             }
         }
 
         private IEnumerator CloseRoutine(Alert alert)
         {
-            if (alert == null || alert.IsClosing || !stack.Contains(alert)) yield break;
+            if (alert == null || alert.IsClosing || !stack.Contains(alert))
+            {
+                yield break;
+            }
 
             alert.IsClosing = true;
             alert.SetInteractable(false);
 
             bool done = false;
             animator.PerformExitAnimation(alert, alert.ExitAnimationType,
-                () => { if (alert != null) alert.OnAlertExitAnimStarted(); },
+                () =>
+                {
+                    if (alert != null)
+                    {
+                        alert.OnAlertExitAnimStarted();
+                    }
+                },
                 () => done = true);
             yield return WaitUntilDone(() => done || alert == null);
 
-            if (alert != null) FinishClose(alert);
+            if (alert != null)
+            {
+                FinishClose(alert);
+            }
         }
 
         private IEnumerator WaitUntilDone(Func<bool> predicate)
@@ -214,10 +285,18 @@ namespace LastLight.UIKit
             switch (action)
             {
                 case AlertPreDisplayAction.eCloseAllPrevious:
-                    while (stack.Count > 0) FinishClose(stack[stack.Count - 1]);
+                    while (stack.Count > 0)
+                    {
+                        FinishClose(stack[stack.Count - 1]);
+                    }
+
                     break;
                 case AlertPreDisplayAction.eClosePrevious:
-                    if (stack.Count > 0) FinishClose(stack[stack.Count - 1]);
+                    if (stack.Count > 0)
+                    {
+                        FinishClose(stack[stack.Count - 1]);
+                    }
+
                     break;
             }
         }
@@ -225,7 +304,10 @@ namespace LastLight.UIKit
         /// <summary>Removes an alert from the stack (no animation), fires its outcome hooks and reveals the one beneath.</summary>
         private void FinishClose(Alert alert)
         {
-            if (alert == null || !stack.Remove(alert)) return;
+            if (alert == null || !stack.Remove(alert))
+            {
+                return;
+            }
 
             activeAlerts = Mathf.Max(0, activeAlerts - 1);
 
@@ -241,9 +323,9 @@ namespace LastLight.UIKit
 
             // Keep at most one idle copy per alert type in the pool.
             bool duplicateIdle = false;
-            for (int i = 0; i < pool.Count; i++)
+            for (int poolIndex = 0; poolIndex < pool.Count; poolIndex++)
             {
-                if (pool[i] != alert && pool[i] != null && pool[i].AlertID == alert.AlertID && pool[i].AlertState == AlertState.eClosed)
+                if (pool[poolIndex] != alert && pool[poolIndex] != null && pool[poolIndex].AlertID == alert.AlertID && pool[poolIndex].AlertState == AlertState.eClosed)
                 {
                     duplicateIdle = true;
                     break;
@@ -270,7 +352,10 @@ namespace LastLight.UIKit
 
             // Outcome hooks run last so they may safely open the next alert.
             alert.Finish();
-            if (callback != null) callback(status);
+            if (callback != null)
+            {
+                callback(status);
+            }
         }
 
         // ------------------------------------------------------------------ creation
@@ -284,11 +369,17 @@ namespace LastLight.UIKit
                 info = database.Register(type.Name);
             }
 
-            for (int i = pool.Count - 1; i >= 0; i--)
+            for (int index = pool.Count - 1; index >= 0; index--)
             {
-                if (pool[i] == null) { pool.RemoveAt(i); continue; }
-                if (pool[i].AlertID == info.id && pool[i].AlertState == AlertState.eClosed && !stack.Contains(pool[i]))
-                    return pool[i];
+                if (pool[index] == null)
+                {
+                    pool.RemoveAt(index);
+                    continue;
+                }
+                if (pool[index].AlertID == info.id && pool[index].AlertState == AlertState.eClosed && !stack.Contains(pool[index]))
+                {
+                    return pool[index];
+                }
             }
 
             Alert alert;
@@ -323,20 +414,6 @@ namespace LastLight.UIKit
             alert.AlertState = AlertState.eClosed;
             pool.Add(alert);
             return alert;
-        }
-
-        // ------------------------------------------------------------------ per frame
-
-        protected virtual void Update()
-        {
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.Escape)) HandleBackButton();
-#endif
-        }
-
-        protected virtual void OnDestroy()
-        {
-            StopAllCoroutines();
         }
     }
 }

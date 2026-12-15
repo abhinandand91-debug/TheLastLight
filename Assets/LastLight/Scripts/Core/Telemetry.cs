@@ -18,7 +18,10 @@ namespace LastLight
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { PathOverride = null; }
+        private static void Reset()
+        {
+            PathOverride = null;
+        }
 
         public static void Log(string evt, string detail = "")
         {
@@ -30,7 +33,8 @@ namespace LastLight
                               ",\"event\":\"" + evt + "\",\"detail\":\"" + (detail ?? "").Replace("\"", "'") + "\"}";
                 File.AppendAllText(Path_, line + "\n");
             }
-            catch (Exception) { /* telemetry must never break the game */ }
+            catch (Exception)
+            { /* telemetry must never break the game */ }
         }
     }
 }

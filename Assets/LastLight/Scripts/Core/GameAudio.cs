@@ -12,11 +12,18 @@ namespace LastLight
         private AudioClip[] clips;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { instance = null; }
+        private static void Reset()
+        {
+            instance = null;
+        }
 
         public static void Create(Transform parent)
         {
-            if (instance != null) return;
+            if (instance != null)
+            {
+                return;
+            }
+
             GameObject go = new GameObject("GameAudio");
             go.transform.SetParent(parent, false);
             instance = go.AddComponent<GameAudio>();
@@ -49,14 +56,14 @@ namespace LastLight
             const int rate = 22050;
             int perNote = Mathf.RoundToInt(rate * noteSeconds);
             float[] samples = new float[perNote * freqs.Length];
-            for (int n = 0; n < freqs.Length; n++)
+            for (int freqIndex = 0; freqIndex < freqs.Length; freqIndex++)
             {
-                for (int i = 0; i < perNote; i++)
+                for (int index = 0; index < perNote; index++)
                 {
-                    float t = i / (float)rate;
-                    float env = Mathf.Clamp01(1f - i / (float)perNote);
-                    env *= Mathf.Clamp01(i / 200f);
-                    samples[n * perNote + i] = Mathf.Sin(2f * Mathf.PI * freqs[n] * t) * env * amplitude;
+                    float time = index / (float)rate;
+                    float env = Mathf.Clamp01(1f - index / (float)perNote);
+                    env *= Mathf.Clamp01(index / 200f);
+                    samples[freqIndex * perNote + index] = Mathf.Sin(2f * Mathf.PI * freqs[freqIndex] * time) * env * amplitude;
                 }
             }
             AudioClip clip = AudioClip.Create(name, samples.Length, 1, rate, false);
@@ -66,15 +73,29 @@ namespace LastLight
 
         public static void Play(Sfx sfx)
         {
-            if (instance == null || GameState.Data == null || !GameState.Data.sfxOn) return;
+            if (instance == null || GameState.Data == null || !GameState.Data.sfxOn)
+            {
+                return;
+            }
+
             instance.sfxSource.PlayOneShot(instance.clips[(int)sfx], 0.6f);
         }
 
         public static void ApplySettings()
         {
-            if (instance == null || GameState.Data == null) return;
-            if (GameState.Data.musicOn && !instance.musicSource.isPlaying) instance.musicSource.Play();
-            else if (!GameState.Data.musicOn && instance.musicSource.isPlaying) instance.musicSource.Pause();
+            if (instance == null || GameState.Data == null)
+            {
+                return;
+            }
+
+            if (GameState.Data.musicOn && !instance.musicSource.isPlaying)
+            {
+                instance.musicSource.Play();
+            }
+            else if (!GameState.Data.musicOn && instance.musicSource.isPlaying)
+            {
+                instance.musicSource.Pause();
+            }
         }
     }
 }

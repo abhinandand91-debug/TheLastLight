@@ -1,0 +1,29 @@
+# Unity C# style, from ~/Documents/Unity/Tools/templates/editorconfig-unity.
+# Field names keep this project's existing style (the standard says follow the project's field style;
+# renaming serialized fields would lose saved data), so the template's m_/s_ prefix rules are left out.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Allman braces, always
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_prefer_braces = true:warning
+
+# One statement per line
+csharp_preserve_single_line_statements = false
+
+# Keep column-aligned declarations, case blocks at case level, and short object initializers on one line
+csharp_space_around_declaration_statements = ignore
+csharp_indent_case_contents_when_block = false
+csharp_new_line_before_members_in_object_initializers = false
+csharp_new_line_before_members_in_anonymous_types = false
+
+# One blank line between members, never two (IDE style rule)
+dotnet_style_allow_multiple_blank_lines_experimental = false:warning

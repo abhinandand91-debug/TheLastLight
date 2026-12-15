@@ -56,6 +56,21 @@ namespace LastLight.UIKit
         internal System.Action<AlertCloseStatus> ClosedCallback;
         private bool closeRequested;
 
+        //--------- Unity Methods ------
+        protected virtual void OnDestroy()
+        {
+            if (rectTransform != null)
+            {
+                DG.Tweening.DOTween.Kill(rectTransform);
+            }
+
+            if (canvasGroup != null)
+            {
+                DG.Tweening.DOTween.Kill(canvasGroup);
+            }
+        }
+
+        //--------- Unity Methods ------
         internal void Initialize(AlertManager manager, AlertDataHolder.AlertInfo info)
         {
             owner = manager;
@@ -74,8 +89,15 @@ namespace LastLight.UIKit
 
         internal void SetInteractable(bool state)
         {
-            if (raycaster != null) raycaster.enabled = state;
-            if (canvasGroup != null) canvasGroup.interactable = state;
+            if (raycaster != null)
+            {
+                raycaster.enabled = state;
+            }
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.interactable = state;
+            }
         }
 
         internal void ResetVisualState()
@@ -95,19 +117,29 @@ namespace LastLight.UIKit
         {
             switch (AlertCloseStatus)
             {
-                case AlertCloseStatus.eAccepted: OnAccept(); break;
-                case AlertCloseStatus.eDeclined: OnDecline(); break;
-                default: OnCloseStatusNotSpecified(); break;
+                case AlertCloseStatus.eAccepted:
+                    OnAccept();
+                    break;
+                case AlertCloseStatus.eDeclined:
+                    OnDecline();
+                    break;
+                default:
+                    OnCloseStatusNotSpecified();
+                    break;
             }
         }
 
         // ------------------------------------------------------------------ overridable behaviour
 
         /// <summary>Receives the data passed to ShowAlert. Called before the entry animation.</summary>
-        public virtual void SetDetails(object data) { }
+        public virtual void SetDetails(object data)
+        { }
 
         /// <summary>Back button / Escape. Default: close with "not specified".</summary>
-        public virtual void OnClickBackButton() { CloseAlert(); }
+        public virtual void OnClickBackButton()
+        {
+            CloseAlert();
+        }
 
         /// <summary>Closes the alert with its exit animation. Call the base implementation when overriding.</summary>
         public virtual void CloseAlert(AlertCloseStatus closeStatus = AlertCloseStatus.eNotSpecified)
@@ -117,25 +149,37 @@ namespace LastLight.UIKit
                 Debug.LogError("Alert '" + name + "' is not managed by an AlertManager.", this);
                 return;
             }
-            if (IsClosing || closeRequested) return;
+            if (IsClosing || closeRequested)
+            {
+                return;
+            }
+
             closeRequested = true;
             AlertCloseStatus = closeStatus;
             owner.RequestClose(this);
         }
 
-        protected internal virtual void OnAlertEntryAnimStarted() { if (canvas != null) canvas.enabled = true; }
-        protected internal virtual void OnAlertEntryAnimCompleted() { SetInteractable(true); }
-        protected internal virtual void OnAlertExitAnimStarted() { }
-        protected internal virtual void OnAlertExitAnimCompleted() { }
-
-        protected virtual void OnAccept() { }
-        protected virtual void OnDecline() { }
-        protected virtual void OnCloseStatusNotSpecified() { }
-
-        protected virtual void OnDestroy()
+        protected internal virtual void OnAlertEntryAnimStarted()
         {
-            if (rectTransform != null) DG.Tweening.DOTween.Kill(rectTransform);
-            if (canvasGroup != null) DG.Tweening.DOTween.Kill(canvasGroup);
+            if (canvas != null)
+            {
+                canvas.enabled = true;
+            }
         }
+        protected internal virtual void OnAlertEntryAnimCompleted()
+        {
+            SetInteractable(true);
+        }
+        protected internal virtual void OnAlertExitAnimStarted()
+        { }
+        protected internal virtual void OnAlertExitAnimCompleted()
+        { }
+
+        protected virtual void OnAccept()
+        { }
+        protected virtual void OnDecline()
+        { }
+        protected virtual void OnCloseStatusNotSpecified()
+        { }
     }
 }

@@ -30,13 +30,53 @@ namespace LastLight
 
         public Mode CurrentMode { get; set; }
 
+        //--------- Unity Methods ------
+        private void Update()
+        {
+            if (body == null)
+            {
+                return;
+            }
+
+            float phasedTime = Time.time + phase;
+            float yPosition = 0f, rot = 0f;
+            switch (CurrentMode)
+            {
+                case Mode.Walk:
+                    yPosition = Mathf.Abs(Mathf.Sin(phasedTime * 12f)) * 0.09f;
+                    break;
+                case Mode.Work:
+                    yPosition = Mathf.Abs(Mathf.Sin(phasedTime * 5f)) * 0.05f;
+                    rot = Mathf.Sin(phasedTime * 5f) * 3f;
+                    break;
+                case Mode.Sleep:
+                    rot = Mathf.Sin(phasedTime * 1.5f) * 6f;
+                    yPosition = -0.03f;
+                    break;
+                case Mode.Cheer:
+                    yPosition = Mathf.Abs(Mathf.Sin(phasedTime * 8f)) * 0.2f;
+                    break;
+                default:
+                    yPosition = Mathf.Sin(phasedTime * 2f) * 0.012f;
+                    break;
+            }
+            body.localPosition = new Vector3(0f, yPosition, 0f);
+            body.localRotation = Quaternion.Euler(0f, 0f, rot);
+        }
+
+        private void OnDestroy()
+        {
+            transform.DOKill();
+        }
+
+        //--------- Unity Methods ------
         public static CharacterView Create(Transform parent, int look, bool child, string label, int sortingBase)
         {
             GameObject go = new GameObject(label ?? "Character");
             go.transform.SetParent(parent, false);
-            CharacterView c = go.AddComponent<CharacterView>();
-            c.Build(look, child, label, sortingBase);
-            return c;
+            CharacterView characterView = go.AddComponent<CharacterView>();
+            characterView.Build(look, child, label, sortingBase);
+            return characterView;
         }
 
         private void Build(int look, bool child, string label, int sortingBase)
@@ -73,15 +113,22 @@ namespace LastLight
 
         public void SetBubble(string text)
         {
-            if (bubble != null) bubble.text = text ?? "";
+            if (bubble != null)
+            {
+                bubble.text = text ?? "";
+            }
         }
 
         public void Face(float dx)
         {
-            if (Mathf.Abs(dx) < 0.01f) return;
+            if (Mathf.Abs(dx) < 0.01f)
+            {
+                return;
+            }
+
             face = dx > 0 ? 1 : -1;
-            Vector3 s = transform.localScale;
-            transform.localScale = new Vector3(Mathf.Abs(s.x) * face, s.y, s.z);
+            Vector3 vector = transform.localScale;
+            transform.localScale = new Vector3(Mathf.Abs(vector.x) * face, vector.y, vector.z);
             if (bubble != null)
             {
                 Vector3 bs = bubble.transform.localScale;
@@ -91,24 +138,10 @@ namespace LastLight
 
         public void SetSorting(int sortingBase)
         {
-            for (int i = 0; i < parts.Length; i++) parts[i].sortingOrder = sortingBase + (i < 2 ? 0 : i - 1);
-        }
-
-        private void Update()
-        {
-            if (body == null) return;
-            float t = Time.time + phase;
-            float y = 0f, rot = 0f;
-            switch (CurrentMode)
+            for (int partIndex = 0; partIndex < parts.Length; partIndex++)
             {
-                case Mode.Walk: y = Mathf.Abs(Mathf.Sin(t * 12f)) * 0.09f; break;
-                case Mode.Work: y = Mathf.Abs(Mathf.Sin(t * 5f)) * 0.05f; rot = Mathf.Sin(t * 5f) * 3f; break;
-                case Mode.Sleep: rot = Mathf.Sin(t * 1.5f) * 6f; y = -0.03f; break;
-                case Mode.Cheer: y = Mathf.Abs(Mathf.Sin(t * 8f)) * 0.2f; break;
-                default: y = Mathf.Sin(t * 2f) * 0.012f; break;
+                parts[partIndex].sortingOrder = sortingBase + (partIndex < 2 ? 0 : partIndex - 1);
             }
-            body.localPosition = new Vector3(0f, y, 0f);
-            body.localRotation = Quaternion.Euler(0f, 0f, rot);
         }
 
         /// <summary>Walks to a world position at the given speed (units/second).</summary>
@@ -116,17 +149,19 @@ namespace LastLight
         {
             Vector3 start = transform.position;
             float distance = Mathf.Abs(target.x - start.x) + Mathf.Abs(target.y - start.y);
-            if (distance < 0.02f) yield break;
+            if (distance < 0.02f)
+            {
+                yield break;
+            }
+
             Face(target.x - start.x);
             CurrentMode = Mode.Walk;
             Tween tween = transform.DOMove(target, distance / speed).SetEase(Ease.Linear);
             yield return tween.WaitForKill();
-            if (this != null) CurrentMode = Mode.Idle;
-        }
-
-        private void OnDestroy()
-        {
-            transform.DOKill();
+            if (this != null)
+            {
+                CurrentMode = Mode.Idle;
+            }
         }
     }
 }

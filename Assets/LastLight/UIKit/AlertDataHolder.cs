@@ -8,6 +8,17 @@ namespace LastLight.UIKit
     [CreateAssetMenu(fileName = "AlertDataHolder", menuName = "LastLight/UIKit/Alert Data Holder")]
     public class AlertDataHolder : ScriptableObject
     {
+        //--------- Unity Methods ------
+        private void OnValidate()
+        {
+            indexed = false;
+        }
+
+        private void OnEnable()
+        {
+            indexed = false;
+        }
+        //--------- Unity Methods ------
         [Serializable]
         public class AlertInfo
         {
@@ -32,21 +43,39 @@ namespace LastLight.UIKit
             return holder;
         }
 
-        private void OnEnable() { indexed = false; }
-        private void OnValidate() { indexed = false; }
-
         private void EnsureIndex()
         {
-            if (indexed) return;
+            if (indexed)
+            {
+                return;
+            }
+
             byName.Clear();
             byId.Clear();
             foreach (AlertInfo info in database)
             {
-                if (info == null || string.IsNullOrEmpty(info.scriptName)) continue;
-                if (!byName.ContainsKey(info.scriptName)) byName[info.scriptName] = info;
-                else Debug.LogWarning("AlertDataHolder: duplicate alert name '" + info.scriptName + "'", this);
-                if (info.id != 0 && !byId.ContainsKey(info.id)) byId[info.id] = info;
-                else Debug.LogWarning("AlertDataHolder: invalid or duplicate id " + info.id + " for '" + info.scriptName + "'", this);
+                if (info == null || string.IsNullOrEmpty(info.scriptName))
+                {
+                    continue;
+                }
+
+                if (!byName.ContainsKey(info.scriptName))
+                {
+                    byName[info.scriptName] = info;
+                }
+                else
+                {
+                    Debug.LogWarning("AlertDataHolder: duplicate alert name '" + info.scriptName + "'", this);
+                }
+
+                if (info.id != 0 && !byId.ContainsKey(info.id))
+                {
+                    byId[info.id] = info;
+                }
+                else
+                {
+                    Debug.LogWarning("AlertDataHolder: invalid or duplicate id " + info.id + " for '" + info.scriptName + "'", this);
+                }
             }
             indexed = true;
         }
@@ -66,10 +95,19 @@ namespace LastLight.UIKit
         public AlertInfo Register(string scriptName, UIAnimationType entry = UIAnimationType.Pop, UIAnimationType exit = UIAnimationType.Pop)
         {
             AlertInfo info;
-            if (TryGetByName(scriptName, out info)) return info;
+            if (TryGetByName(scriptName, out info))
+            {
+                return info;
+            }
 
             uint nextId = 1;
-            foreach (AlertInfo a in database) if (a != null && a.id >= nextId) nextId = a.id + 1;
+            foreach (AlertInfo alertInfo in database)
+            {
+                if (alertInfo != null && alertInfo.id >= nextId)
+                {
+                    nextId = alertInfo.id + 1;
+                }
+            }
 
             info = new AlertInfo { scriptName = scriptName, id = nextId, entryAnimation = (uint)entry, exitAnimation = (uint)exit };
             database.Add(info);

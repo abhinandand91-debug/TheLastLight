@@ -31,11 +31,22 @@ namespace LastLight.Tests
         [TearDown]
         public void TearDown()
         {
-            if (rootObject != null) UnityEngine.Object.Destroy(rootObject);
+            if (rootObject != null)
+            {
+                UnityEngine.Object.Destroy(rootObject);
+            }
+
             GameState.SavePathOverride = null;
             Telemetry.PathOverride = null;
-            if (File.Exists(savePath)) File.Delete(savePath);
-            if (File.Exists(telemetryPath)) File.Delete(telemetryPath);
+            if (File.Exists(savePath))
+            {
+                File.Delete(savePath);
+            }
+
+            if (File.Exists(telemetryPath))
+            {
+                File.Delete(telemetryPath);
+            }
         }
 
         // ------------------------------------------------------------------ helpers
@@ -46,7 +57,11 @@ namespace LastLight.Tests
             rootObject.AddComponent<GameRoot>();
             yield return null;
             yield return null;
-            if (skipIntro) { GameState.Data.introSeen = true; yield return CloseAllDialogs(); }
+            if (skipIntro)
+            {
+                GameState.Data.introSeen = true;
+                yield return CloseAllDialogs();
+            }
         }
 
         private static IEnumerator Shot(string name)
@@ -54,7 +69,13 @@ namespace LastLight.Tests
             yield return null;
             Camera cam = Camera.main;
             Canvas[] canvases = { UIRoots.Hud, UIRoots.Dialogs, UIRoots.AlertsCanvas };
-            foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 5f; c.sortingOrder += 100; }
+            foreach (Canvas canvase in canvases)
+            {
+                canvase.renderMode = RenderMode.ScreenSpaceCamera;
+                canvase.worldCamera = cam;
+                canvase.planeDistance = 5f;
+                canvase.sortingOrder += 100;
+            }
             RenderTexture rt = new RenderTexture(1600, 900, 24);
             cam.targetTexture = rt;
             cam.Render();
@@ -67,13 +88,21 @@ namespace LastLight.Tests
             File.WriteAllBytes(Path.Combine(ShotDir, name + ".png"), tex.EncodeToPNG());
             UnityEngine.Object.Destroy(tex);
             UnityEngine.Object.Destroy(rt);
-            foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder -= 100; }
+            foreach (Canvas canvase in canvases)
+            {
+                canvase.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvase.sortingOrder -= 100;
+            }
         }
 
         private static IEnumerator WaitFor(Func<bool> cond, string what, float timeout = 8f)
         {
             float end = Time.realtimeSinceStartup + timeout;
-            while (!cond() && Time.realtimeSinceStartup < end) yield return null;
+            while (!cond() && Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+            }
+
             Assert.IsTrue(cond(), "timed out waiting for: " + what);
         }
 
@@ -99,7 +128,11 @@ namespace LastLight.Tests
             for (int guard = 0; guard < 20 && GameDialogManager.Instance.DialogDisplayInExecution; guard++)
             {
                 yield return WaitFor(() => !GameDialogManager.Instance.IsTransitioning, "idle before close");
-                if (GameDialogManager.Instance.CurrentDialog == null) break;
+                if (GameDialogManager.Instance.CurrentDialog == null)
+                {
+                    break;
+                }
+
                 GameDialogManager.Instance.CurrentDialog.OnCloseDialog();
                 yield return new WaitForSeconds(0.4f);
             }
@@ -108,15 +141,23 @@ namespace LastLight.Tests
         private static string ButtonLabels(Component root)
         {
             return string.Join(" | ", root.GetComponentsInChildren<Button>(false)
-                .Select(b => { Text t = b.GetComponentInChildren<Text>(); return (t != null ? t.text : "?") + (b.interactable ? "" : "(off)"); }).ToArray());
+                .Select(button =>
+                {
+                    Text label = button.GetComponentInChildren<Text>();
+                    return (label != null ? label.text : "?") + (button.interactable ? "" : "(off)");
+                }).ToArray());
         }
 
         private static bool ClickButton(Component root, string label)
         {
-            foreach (Button b in root.GetComponentsInChildren<Button>(false))
+            foreach (Button button in root.GetComponentsInChildren<Button>(false))
             {
-                Text t = b.GetComponentInChildren<Text>();
-                if (b.transition != Selectable.Transition.None && t != null && t.text.StartsWith(label) && b.interactable) { b.onClick.Invoke(); return true; }
+                Text buttonLabel = button.GetComponentInChildren<Text>();
+                if (button.transition != Selectable.Transition.None && buttonLabel != null && buttonLabel.text.StartsWith(label) && button.interactable)
+                {
+                    button.onClick.Invoke();
+                    return true;
+                }
             }
             return false;
         }
@@ -146,28 +187,36 @@ namespace LastLight.Tests
         private static bool ClickOption(Component dialog, string decisionId, string optionLabel)
         {
             // Option cards: each has a label text starting with the option label and a "Choose" button in the same card.
-            foreach (Image card in dialog.GetComponentsInChildren<Image>(false).Where(i => i.name == "Option"))
+            foreach (Image card in dialog.GetComponentsInChildren<Image>(false).Where(image => image.name == "Option"))
             {
                 Text[] texts = card.GetComponentsInChildren<Text>();
-                if (texts.Any(t => t.text.StartsWith(optionLabel)))
+                if (texts.Any(textLabel => textLabel.text.StartsWith(optionLabel)))
                 {
-                    Button b = card.GetComponentsInChildren<Button>().FirstOrDefault(x => x.GetComponentInChildren<Text>() != null && x.GetComponentInChildren<Text>().text == "Choose");
-                    if (b != null && b.interactable) { b.onClick.Invoke(); return true; }
+                    Button button = card.GetComponentsInChildren<Button>().FirstOrDefault(candidate => candidate.GetComponentInChildren<Text>() != null && candidate.GetComponentInChildren<Text>().text == "Choose");
+                    if (button != null && button.interactable)
+                    {
+                        button.onClick.Invoke();
+                        return true;
+                    }
                 }
             }
             return false;
         }
 
-        private static void Skip(double seconds) { GameRoot.Instance.Skip(seconds); GameRoot.Instance.ForceDirectorTick(); }
+        private static void Skip(double seconds)
+        {
+            GameRoot.Instance.Skip(seconds);
+            GameRoot.Instance.ForceDirectorTick();
+        }
 
         private static void BuildAll()
         {
-            RoomState r;
-            Assert.IsNull(Simulation.Build(0, 1, "generator", out r));
-            Assert.IsNull(Simulation.Build(0, 2, "habitat", out r));
-            Assert.IsNull(Simulation.Build(1, 0, "hydroponics", out r));
-            Assert.IsNull(Simulation.Build(1, 1, "recycler", out r));
-            Assert.IsNull(Simulation.Build(0, 3, "workshop", out r));
+            RoomState roomState;
+            Assert.IsNull(Simulation.Build(0, 1, "generator", out roomState));
+            Assert.IsNull(Simulation.Build(0, 2, "habitat", out roomState));
+            Assert.IsNull(Simulation.Build(1, 0, "hydroponics", out roomState));
+            Assert.IsNull(Simulation.Build(1, 1, "recycler", out roomState));
+            Assert.IsNull(Simulation.Build(0, 3, "workshop", out roomState));
         }
 
         /// <summary>Builds everything, lets it finish and staffs the rooms the auto-assignment leaves empty.</summary>
@@ -188,7 +237,12 @@ namespace LastLight.Tests
             yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is IntroDialog, "intro");
             yield return Idle();
             yield return Shot("01_intro");
-            for (int i = 0; i < SliceConfig.Data.intro.Count; i++) { yield return Idle(); GameDialogManager.Instance.HandleBackButton(); yield return new WaitForSeconds(0.1f); }
+            for (int introIndex = 0; introIndex < SliceConfig.Data.intro.Count; introIndex++)
+            {
+                yield return Idle();
+                GameDialogManager.Instance.HandleBackButton();
+                yield return new WaitForSeconds(0.1f);
+            }
             yield return WaitFor(() => GameDialogManager.Instance.DialogCount == 0, "intro closed");
             Assert.IsTrue(GameState.Data.introSeen);
 
@@ -198,7 +252,10 @@ namespace LastLight.Tests
             BuildAll();
             Skip(20);
             foreach (string id in new[] { "generator", "habitat", "hydroponics" })
+            {
                 Assert.Greater(Simulation.Workers(GameState.FirstRoomOf(id).uid).Count, 0, id + " should have been auto-assigned");
+            }
+
             Assert.AreEqual(RoomStatus.Unstaffed, Simulation.StatusOf(GameState.FirstRoomOf("recycler")), "the recycler is left for the player to staff");
             yield return new WaitForSeconds(1.0f);
             yield return Shot("03_built");
@@ -224,7 +281,7 @@ namespace LastLight.Tests
             yield return Idle();
             yield return Shot("04_reactor_decision");
             yield return Decide("reactor_found", "Activate it");
-            MemoryEntry activated = GameState.Data.memory.First(m => m.decisionId == "reactor_found");
+            MemoryEntry activated = GameState.Data.memory.First(memoryEntry => memoryEntry.decisionId == "reactor_found");
             Assert.AreEqual("activate", activated.optionId);
             Assert.IsTrue(GameState.HasFlag("expedition_unlocked"));
             Assert.AreEqual("activate", GameState.Data.firstRunReactorChoice);
@@ -252,21 +309,21 @@ namespace LastLight.Tests
             yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is DecisionDialog, "surge decision");
             yield return Idle();
             yield return Shot("05_surge_callback");
-            MemoryEntry surge = GameState.Data.memory.First(m => m.decisionId == "reactor_surge");
+            MemoryEntry surge = GameState.Data.memory.First(memoryEntry => memoryEntry.decisionId == "reactor_surge");
             Assert.AreEqual(activated.id, surge.causeId, "the surge must link to the activation memory");
             Assert.AreEqual("active", surge.state);
             yield return Decide("reactor_surge", "Investigate with the stabilization data");
             Assert.IsTrue(GameState.HasFlag("reactor_stabilized"));
             Assert.AreEqual("permanent", GameState.Memory(surge.id).state);
-            Assert.IsTrue(GameState.Data.mods.Any(m => m.label == "Stabilized reactor"));
-            Assert.IsFalse(GameState.Data.mods.Any(m => m.label == "Experimental reactor online"));
+            Assert.IsTrue(GameState.Data.mods.Any(mod => mod.label == "Stabilized reactor"));
+            Assert.IsFalse(GameState.Data.mods.Any(mod => mod.label == "Experimental reactor online"));
 
             // --- Colony Memory shows the causal link
             GameDialogManager.Instance.ShowDialog<MemoryDialog>(surge.id);
             yield return Idle();
             yield return new WaitForSeconds(0.2f);
             yield return Shot("06_memory");
-            string allText = string.Join("\n", GameDialogManager.Instance.CurrentDialog.GetComponentsInChildren<Text>().Select(t => t.text).ToArray());
+            string allText = string.Join("\n", GameDialogManager.Instance.CurrentDialog.GetComponentsInChildren<Text>().Select(textLabel => textLabel.text).ToArray());
             StringAssert.Contains("enabled by your earlier choice", allText);
             StringAssert.Contains(activated.title, allText);
             yield return CloseAllDialogs();
@@ -289,7 +346,8 @@ namespace LastLight.Tests
             Assert.AreEqual("activate", GameState.Data.firstRunReactorChoice);
             Assert.AreEqual(0, GameState.Data.memory.Count);
 
-            BuildAndStaff(); Skip(300);
+            BuildAndStaff();
+            Skip(300);
             yield return Decide("energy_shortage", "Reduce production");
             Skip(80);
             yield return Decide("reactor_found", "Study it first");
@@ -313,16 +371,16 @@ namespace LastLight.Tests
             GameRoot.Instance.SimulateAway(3600);
             yield return WaitFor(() => GameAlertManager.Instance.CurrentAlert != null && GameAlertManager.Instance.IsAlertAnimationCompleted, "welcome back alert");
             yield return Shot("08_away_alert");
-            string alertText = string.Join(" ", GameAlertManager.Instance.CurrentAlert.GetComponentsInChildren<Text>().Select(t => t.text).ToArray());
+            string alertText = string.Join(" ", GameAlertManager.Instance.CurrentAlert.GetComponentsInChildren<Text>().Select(label => label.text).ToArray());
             StringAssert.Contains("nothing was lost", alertText);
             StringAssert.Contains("became eligible while you were away", alertText);
 
             PendingEvent surge = DecisionEngine.Pending("reactor_surge");
             Assert.IsNotNull(surge, "the surge must be queued");
             Assert.IsNull(GameState.Record("reactor_surge"), "the surge must not be resolved automatically");
-            MemoryEntry m = GameState.Memory(surge.memoryId);
-            Assert.IsTrue(m.awayEligible);
-            Assert.AreEqual("active", m.state);
+            MemoryEntry memoryEntry = GameState.Memory(surge.memoryId);
+            Assert.IsTrue(memoryEntry.awayEligible);
+            Assert.AreEqual("active", memoryEntry.state);
             Assert.GreaterOrEqual(GameState.Get(Res.Energy), 0f);
             Assert.GreaterOrEqual(GameState.Get(Res.Materials), materialsBefore - 1f, "materials must not be destroyed while away");
 
@@ -348,7 +406,13 @@ namespace LastLight.Tests
                 DecisionEngine.Evaluate();
                 Assert.IsNotNull(DecisionEngine.Pending(path[1]), path[0] + " should lead to " + path[1]);
                 foreach (string other in new[] { "reactor_surge", "reactor_breakthrough", "reactor_safe" })
-                    if (other != path[1]) Assert.IsNull(DecisionEngine.Pending(other), path[0] + " must not trigger " + other);
+                {
+                    if (other != path[1])
+                    {
+                        Assert.IsNull(DecisionEngine.Pending(other), path[0] + " must not trigger " + other);
+                    }
+                }
+
                 GameState.TimeOffset = 0;
             }
         }

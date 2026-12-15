@@ -56,13 +56,16 @@ namespace LastLight
 
         public override void SetDetails(object data)
         {
-            AlertData d = data as AlertData ?? new AlertData { Message = data != null ? data.ToString() : "" };
-            title.text = d.Title;
-            message.text = d.Message;
+            AlertData alertData = data as AlertData ?? new AlertData { Message = data != null ? data.ToString() : "" };
+            title.text = alertData.Title;
+            message.text = alertData.Message;
             UIB.Clear(buttons);
-            if (d.CancelText != null)
-                UIB.Button(buttons, d.CancelText, UIB.Red, () => CloseAlert(AlertCloseStatus.eDeclined), 26);
-            UIB.Button(buttons, d.OkText, UIB.Green, () => CloseAlert(AlertCloseStatus.eAccepted), 26);
+            if (alertData.CancelText != null)
+            {
+                UIB.Button(buttons, alertData.CancelText, UIB.Red, () => CloseAlert(AlertCloseStatus.eDeclined), 26);
+            }
+
+            UIB.Button(buttons, alertData.OkText, UIB.Green, () => CloseAlert(AlertCloseStatus.eAccepted), 26);
         }
 
         protected override void OnAlertEntryAnimStarted()
@@ -90,7 +93,13 @@ namespace LastLight
         public static void Confirm(string title, string message, Action onAccepted, string ok = "Yes", string cancel = "No")
         {
             GameAlertManager.Instance.ShowAlert<ConfirmAlert>(
-                status => { if (status == AlertCloseStatus.eAccepted && onAccepted != null) onAccepted(); },
+                status =>
+                {
+                    if (status == AlertCloseStatus.eAccepted && onAccepted != null)
+                    {
+                        onAccepted();
+                    }
+                },
                 AlertPreDisplayAction.eNone,
                 new AlertData { Title = title, Message = message, OkText = ok, CancelText = cancel });
         }

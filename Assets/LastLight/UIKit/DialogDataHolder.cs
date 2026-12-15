@@ -19,6 +19,17 @@ namespace LastLight.UIKit
     [CreateAssetMenu(fileName = "DialogDataHolder", menuName = "LastLight/UIKit/Dialog Data Holder")]
     public class DialogDataHolder : ScriptableObject
     {
+        //--------- Unity Methods ------
+        private void OnValidate()
+        {
+            indexed = false;
+        }
+
+        private void OnEnable()
+        {
+            indexed = false;
+        }
+        //--------- Unity Methods ------
         [Serializable]
         public class DialogInfo
         {
@@ -47,25 +58,39 @@ namespace LastLight.UIKit
             return holder;
         }
 
-        private void OnEnable() { indexed = false; }
-        private void OnValidate() { indexed = false; }
-
         private void EnsureIndex()
         {
-            if (indexed) return;
+            if (indexed)
+            {
+                return;
+            }
+
             byName.Clear();
             byId.Clear();
             foreach (DialogInfo info in database)
             {
-                if (info == null || string.IsNullOrEmpty(info.scriptName)) continue;
+                if (info == null || string.IsNullOrEmpty(info.scriptName))
+                {
+                    continue;
+                }
+
                 if (byName.ContainsKey(info.scriptName))
+                {
                     Debug.LogWarning("DialogDataHolder: duplicate dialog name '" + info.scriptName + "'", this);
+                }
                 else
+                {
                     byName[info.scriptName] = info;
+                }
+
                 if (info.id == 0 || byId.ContainsKey(info.id))
+                {
                     Debug.LogWarning("DialogDataHolder: invalid or duplicate id " + info.id + " for '" + info.scriptName + "'", this);
+                }
                 else
+                {
                     byId[info.id] = info;
+                }
             }
             indexed = true;
         }
@@ -88,10 +113,19 @@ namespace LastLight.UIKit
             DialogCanvasType canvasType = DialogCanvasType.ScreenSpaceOverlay)
         {
             DialogInfo info;
-            if (TryGetByName(scriptName, out info)) return info;
+            if (TryGetByName(scriptName, out info))
+            {
+                return info;
+            }
 
             uint nextId = 1;
-            foreach (DialogInfo d in database) if (d != null && d.id >= nextId) nextId = d.id + 1;
+            foreach (DialogInfo dialogInfo in database)
+            {
+                if (dialogInfo != null && dialogInfo.id >= nextId)
+                {
+                    nextId = dialogInfo.id + 1;
+                }
+            }
 
             info = new DialogInfo
             {

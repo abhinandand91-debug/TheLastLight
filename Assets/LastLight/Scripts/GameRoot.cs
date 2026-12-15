@@ -16,19 +16,14 @@ namespace LastLight
         private float secondTimer, saveTimer;
         private double awayOnStart;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Instance = null; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void AutoBootstrap()
-        {
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("InitTestScene")) return; // tests never touch real saves
-            if (Instance == null && FindObjectOfType<GameRoot>() == null) new GameObject("GameRoot").AddComponent<GameRoot>();
-        }
-
+        //--------- Unity Methods ------
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
             Application.targetFrameRate = 60;
             Application.runInBackground = true;
@@ -55,13 +50,74 @@ namespace LastLight
         private void Start()
         {
             DecisionEngine.Evaluate();
-            if (!GameState.Data.introSeen) GameDialogManager.Instance.ShowDialog<IntroDialog>();
-            else if (awayOnStart >= 60) HandleReturn(awayOnStart);
+            if (!GameState.Data.introSeen)
+            {
+                GameDialogManager.Instance.ShowDialog<IntroDialog>();
+            }
+            else if (awayOnStart >= 60)
+            {
+                HandleReturn(awayOnStart);
+            }
+        }
+
+        // ------------------------------------------------------------------ loop
+
+        private void Update()
+        {
+            if (GameState.Data == null)
+            {
+                return;
+            }
+
+            float dt = Mathf.Min(Time.deltaTime, 0.5f);
+            Simulation.Step(dt);
+
+            secondTimer += dt;
+            if (secondTimer >= 1f)
+            {
+                secondTimer = 0f;
+                OneSecond();
+            }
+
+            saveTimer += dt;
+            if (saveTimer >= 10f)
+            {
+                saveTimer = 0f;
+                GameState.Save();
+            }
+
+            CameraControl.InputBlocked = GameDialogManager.Instance.DialogDisplayInExecution || AlertManager.HasActiveAlert;
         }
 
         private void OnDestroy()
         {
-            if (Instance == this) { GameState.Save(); Instance = null; }
+            if (Instance == this)
+            {
+                GameState.Save();
+                Instance = null;
+            }
+        }
+
+        //--------- Unity Methods ------
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset()
+        {
+            Instance = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AutoBootstrap()
+        {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("InitTestScene"))
+            {
+                return;
+                // tests never touch real saves
+            }
+
+            if (Instance == null && FindObjectOfType<GameRoot>() == null)
+            {
+                new GameObject("GameRoot").AddComponent<GameRoot>();
+            }
         }
 
         private void BuildCamera()
@@ -73,34 +129,29 @@ namespace LastLight
                 go.transform.SetParent(transform, false);
                 cam = go.AddComponent<Camera>();
             }
-            if (cam.GetComponent<AudioListener>() == null && FindObjectOfType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
+            if (cam.GetComponent<AudioListener>() == null && FindObjectOfType<AudioListener>() == null)
+            {
+                cam.gameObject.AddComponent<AudioListener>();
+            }
+
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.05f, 0.06f, 0.09f);
             cam.transform.position = new Vector3(8f, -3.4f, -10f);
-            CameraControl = cam.GetComponent<CameraController>() ?? cam.gameObject.AddComponent<CameraController>();
+            CameraControl = cam.GetComponent<CameraController>();
+            if (CameraControl == null)
+            {
+                CameraControl = cam.gameObject.AddComponent<CameraController>();
+            }
+
             CameraControl.MaxSize = 9f;
         }
 
-        // ------------------------------------------------------------------ loop
-
-        private void Update()
-        {
-            if (GameState.Data == null) return;
-            float dt = Mathf.Min(Time.deltaTime, 0.5f);
-            Simulation.Step(dt);
-
-            secondTimer += dt;
-            if (secondTimer >= 1f) { secondTimer = 0f; OneSecond(); }
-
-            saveTimer += dt;
-            if (saveTimer >= 10f) { saveTimer = 0f; GameState.Save(); }
-
-            CameraControl.InputBlocked = GameDialogManager.Instance.DialogDisplayInExecution || AlertManager.HasActiveAlert;
-        }
-
         /// <summary>Runs one director tick immediately (used by tests and the debug tools).</summary>
-        public void ForceDirectorTick() { OneSecond(); }
+        public void ForceDirectorTick()
+        {
+            OneSecond();
+        }
 
         private void OneSecond()
         {
@@ -112,27 +163,42 @@ namespace LastLight
 
         private static void AutoAssignBuiltRooms()
         {
-            foreach (RoomState r in GameState.Data.rooms)
+            foreach (RoomState room in GameState.Data.rooms)
             {
-                if (r.autoAssigned || !Simulation.IsBuilt(r)) continue;
-                r.autoAssigned = true;
-                Simulation.AutoAssign(r);
+                if (room.autoAssigned || !Simulation.IsBuilt(room))
+                {
+                    continue;
+                }
+
+                room.autoAssigned = true;
+                Simulation.AutoAssign(room);
             }
         }
 
         /// <summary>Shows the next decision, or the run summary, when nothing else is on screen.</summary>
         private void Deliver()
         {
-            if (AlertManager.HasActiveAlert) return;
-            GameDialogManager dialogs = GameDialogManager.Instance;
-            if (dialogs.DialogDisplayInExecution || !GameState.Data.introSeen) return;
-
-            foreach (PendingEvent p in GameState.Data.pending)
+            if (AlertManager.HasActiveAlert)
             {
-                if (p.shown) continue;
-                p.shown = true;
-                p.shownAt = GameState.NowD;
-                dialogs.ShowDialog<DecisionDialog>(p.decisionId);
+                return;
+            }
+
+            GameDialogManager dialogs = GameDialogManager.Instance;
+            if (dialogs.DialogDisplayInExecution || !GameState.Data.introSeen)
+            {
+                return;
+            }
+
+            foreach (PendingEvent pendingEvent in GameState.Data.pending)
+            {
+                if (pendingEvent.shown)
+                {
+                    continue;
+                }
+
+                pendingEvent.shown = true;
+                pendingEvent.shownAt = GameState.NowD;
+                dialogs.ShowDialog<DecisionDialog>(pendingEvent.decisionId);
                 return;
             }
 
@@ -153,7 +219,10 @@ namespace LastLight
             Telemetry.Log("offline_return", "away=" + away.ToString("0") + ",queued=" + queued);
             string text = "You were away for " + UIB.Duration((long)away) + ". Production continued and nothing was lost.";
             if (queued > 0)
+            {
                 text += "\n\n" + queued + " situation" + (queued == 1 ? "" : "s") + " became eligible while you were away. They are waiting for your decision, and Colony Memory explains why.";
+            }
+
             Alerts.Message("Welcome back", text);
             GameState.RaiseChanged();
         }
@@ -177,11 +246,18 @@ namespace LastLight
             GameDialogManager.Instance.CloseAllImmediately();
             Telemetry.Log("restart", "different=" + differentDecision);
             GameState.NewRun(false);
-            if (differentDecision) GameState.Data.introSeen = true;
+            if (differentDecision)
+            {
+                GameState.Data.introSeen = true;
+            }
+
             Colony.ForceRebuild();
             GameState.Save();
             GameState.RaiseChanged();
-            if (!GameState.Data.introSeen) GameDialogManager.Instance.ShowDialog<IntroDialog>();
+            if (!GameState.Data.introSeen)
+            {
+                GameDialogManager.Instance.ShowDialog<IntroDialog>();
+            }
         }
     }
 }

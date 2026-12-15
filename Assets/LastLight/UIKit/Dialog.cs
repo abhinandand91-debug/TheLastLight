@@ -69,6 +69,21 @@ namespace LastLight.UIKit
         public GraphicRaycaster DialogEventSystem { get { return raycaster; } }
         public RectTransform DialogRectTransform { get { return rectTransform; } }
 
+        //--------- Unity Methods ------
+        protected virtual void OnDestroy()
+        {
+            if (rectTransform != null)
+            {
+                DG.Tweening.DOTween.Kill(rectTransform);
+            }
+
+            if (canvasGroup != null)
+            {
+                DG.Tweening.DOTween.Kill(canvasGroup);
+            }
+        }
+
+        //--------- Unity Methods ------
         /// <summary>Called once by the manager right after the dialog was created.</summary>
         internal void Initialize(DialogManager manager, DialogDataHolder.DialogInfo info)
         {
@@ -92,8 +107,15 @@ namespace LastLight.UIKit
 
         internal void SetInteractable(bool state)
         {
-            if (raycaster != null) raycaster.enabled = state;
-            if (canvasGroup != null) canvasGroup.interactable = state;
+            if (raycaster != null)
+            {
+                raycaster.enabled = state;
+            }
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.interactable = state;
+            }
         }
 
         internal void ResetVisualState()
@@ -102,21 +124,32 @@ namespace LastLight.UIKit
         }
 
         /// <summary>Stores data that will be delivered to the previous dialog via <see cref="OnDialogAboveClosed"/>.</summary>
-        public void SetDataToPreviouDialogOnClose(object data) { dataToPreviousDialog = data; }
+        public void SetDataToPreviouDialogOnClose(object data)
+        {
+            dataToPreviousDialog = data;
+        }
 
         // ------------------------------------------------------------------ overridable behaviour
 
         /// <summary>Receives the data passed to ShowDialog. Called before the entry animation.</summary>
-        public virtual void UpdateDetails(object data) { }
+        public virtual void UpdateDetails(object data)
+        { }
 
         /// <summary>Called every frame while this dialog is the top-most one.</summary>
-        public virtual void UpdateCall() { }
+        public virtual void UpdateCall()
+        { }
 
         /// <summary>Back button / Escape. Default: close this dialog.</summary>
-        public virtual void OnBackButtonClicked() { OnCloseDialog(); }
+        public virtual void OnBackButtonClicked()
+        {
+            OnCloseDialog();
+        }
 
         /// <summary>Convenience for a close button's onClick.</summary>
-        public virtual void OnClickClose() { OnCloseDialog(); }
+        public virtual void OnClickClose()
+        {
+            OnCloseDialog();
+        }
 
         /// <summary>Closes the dialog with its exit animation. Call the base implementation when overriding.</summary>
         public virtual void OnCloseDialog(CloseDialogType closeType = CloseDialogType.eCloseCurrentDialog)
@@ -130,17 +163,23 @@ namespace LastLight.UIKit
         }
 
         /// <summary>The dialog that was above this one has closed. Data may be null.</summary>
-        public virtual void OnDialogAboveClosed(DialogInteractionData data) { }
+        public virtual void OnDialogAboveClosed(DialogInteractionData data)
+        { }
 
-        protected internal virtual void OnEntryAnimationStart() { if (canvas != null) canvas.enabled = true; }
-        protected internal virtual void OnEntryAnimationComplete() { SetInteractable(true); }
-        protected internal virtual void OnExitAnimationStart() { }
-        protected internal virtual void OnExitAnimationComplete(CloseDialogType closeType) { }
-
-        protected virtual void OnDestroy()
+        protected internal virtual void OnEntryAnimationStart()
         {
-            if (rectTransform != null) DG.Tweening.DOTween.Kill(rectTransform);
-            if (canvasGroup != null) DG.Tweening.DOTween.Kill(canvasGroup);
+            if (canvas != null)
+            {
+                canvas.enabled = true;
+            }
         }
+        protected internal virtual void OnEntryAnimationComplete()
+        {
+            SetInteractable(true);
+        }
+        protected internal virtual void OnExitAnimationStart()
+        { }
+        protected internal virtual void OnExitAnimationComplete(CloseDialogType closeType)
+        { }
     }
 }

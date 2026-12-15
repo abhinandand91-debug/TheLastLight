@@ -10,13 +10,24 @@ namespace LastLight.UIKit.Tests
 {
     public class TestDialogManager : DialogManager
     {
-        public void Init(CanvasReferenceHolder canvases, IDialogManagerUtility util = null) { SetUpDialogManager(util, canvases); }
-        protected override void Update() { base.Update(); }
+        //--------- Unity Methods ------
+        protected override void Update()
+        {
+            base.Update();
+        }
+        //--------- Unity Methods ------
+        public void Init(CanvasReferenceHolder canvases, IDialogManagerUtility util = null)
+        {
+            SetUpDialogManager(util, canvases);
+        }
     }
 
     public class TestAlertManager : AlertManager
     {
-        public void Init(Canvas canvas) { SetUpAlertManager(canvas, null, null); }
+        public void Init(Canvas canvas)
+        {
+            SetUpAlertManager(canvas, null, null);
+        }
     }
 
     public class DialogA : Dialog
@@ -25,21 +36,57 @@ namespace LastLight.UIKit.Tests
         public object Received;
         public DialogInteractionData Above;
         public bool BackPressed;
-        public override void UpdateDetails(object data) { Received = data; Log.Add("A.details"); }
-        public override void OnDialogAboveClosed(DialogInteractionData data) { Above = data; Log.Add("A.above"); }
-        public override void OnBackButtonClicked() { BackPressed = true; base.OnBackButtonClicked(); }
+        public override void UpdateDetails(object data)
+        {
+            Received = data;
+            Log.Add("A.details");
+        }
+        public override void OnDialogAboveClosed(DialogInteractionData data)
+        {
+            Above = data;
+            Log.Add("A.above");
+        }
+        public override void OnBackButtonClicked()
+        {
+            BackPressed = true;
+            base.OnBackButtonClicked();
+        }
     }
     public class DialogB : Dialog { }
-    public class DialogPriorityLow : Dialog { public static List<string> Order = new List<string>(); public override void UpdateDetails(object d) { Order.Add("low"); } }
-    public class DialogPriorityHigh : Dialog { public override void UpdateDetails(object d) { DialogPriorityLow.Order.Add("high"); } }
+    public class DialogPriorityLow : Dialog
+    {
+        public static List<string> Order = new List<string>();
+
+        public override void UpdateDetails(object details)
+        {
+            Order.Add("low");
+        }
+    }
+
+    public class DialogPriorityHigh : Dialog
+    {
+        public override void UpdateDetails(object details)
+        {
+            DialogPriorityLow.Order.Add("high");
+        }
+    }
     public class DialogNoPrefab : Dialog { }
 
     public class AlertA : Alert
     {
         public static List<string> Log = new List<string>();
-        protected override void OnAccept() { Log.Add("accept"); }
-        protected override void OnDecline() { Log.Add("decline"); }
-        protected override void OnCloseStatusNotSpecified() { Log.Add("none"); }
+        protected override void OnAccept()
+        {
+            Log.Add("accept");
+        }
+        protected override void OnDecline()
+        {
+            Log.Add("decline");
+        }
+        protected override void OnCloseStatusNotSpecified()
+        {
+            Log.Add("none");
+        }
     }
 
     public class HangingUtility : DefaultDialogUtility
@@ -92,12 +139,19 @@ namespace LastLight.UIKit.Tests
         }
 
         [TearDown]
-        public void TearDown() { UnityEngine.Object.Destroy(root); }
+        public void TearDown()
+        {
+            UnityEngine.Object.Destroy(root);
+        }
 
         private static IEnumerator WaitFor(Func<bool> condition, float timeout = 5f)
         {
             float end = Time.realtimeSinceStartup + timeout;
-            while (!condition() && Time.realtimeSinceStartup < end) yield return null;
+            while (!condition() && Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+            }
+
             Assert.IsTrue(condition(), "condition not reached in time");
         }
 
@@ -106,10 +160,10 @@ namespace LastLight.UIKit.Tests
         {
             dialogs.ShowDialog<DialogA>("hello");
             yield return WaitFor(() => dialogs.CurrentDialog is DialogA && !dialogs.IsTransitioning);
-            DialogA a = (DialogA)dialogs.CurrentDialog;
-            Assert.AreEqual("hello", a.Received);
-            Assert.IsTrue(a.DialogEventSystem.enabled);
-            Assert.IsTrue(a.DialogCanvas.enabled);
+            DialogA dialogA = (DialogA)dialogs.CurrentDialog;
+            Assert.AreEqual("hello", dialogA.Received);
+            Assert.IsTrue(dialogA.DialogEventSystem.enabled);
+            Assert.IsTrue(dialogA.DialogCanvas.enabled);
         }
 
         [UnityTest]
@@ -128,16 +182,16 @@ namespace LastLight.UIKit.Tests
             dialogs.ShowDialog<DialogA>();
             dialogs.ShowDialog<DialogB>();
             yield return WaitFor(() => dialogs.CurrentDialog is DialogB && !dialogs.IsTransitioning);
-            DialogA a = dialogs.GetDialogFromDisplayStack<DialogA>();
-            Assert.IsFalse(a.DialogEventSystem.enabled, "dialog beneath must not be interactive");
+            DialogA dialogA = dialogs.GetDialogFromDisplayStack<DialogA>();
+            Assert.IsFalse(dialogA.DialogEventSystem.enabled, "dialog beneath must not be interactive");
 
             dialogs.CurrentDialog.SetDataToPreviouDialogOnClose("result");
             dialogs.CurrentDialog.OnCloseDialog();
             yield return WaitFor(() => dialogs.CurrentDialog is DialogA && !dialogs.IsTransitioning);
 
-            Assert.IsNotNull(a.Above);
-            Assert.AreEqual("result", a.Above.Data);
-            Assert.IsTrue(a.DialogEventSystem.enabled);
+            Assert.IsNotNull(dialogA.Above);
+            Assert.AreEqual("result", dialogA.Above.Data);
+            Assert.IsTrue(dialogA.DialogEventSystem.enabled);
         }
 
         [UnityTest]
@@ -145,10 +199,10 @@ namespace LastLight.UIKit.Tests
         {
             dialogs.ShowDialog<DialogA>();
             yield return WaitFor(() => !dialogs.IsTransitioning && dialogs.CurrentDialog != null);
-            DialogA a = (DialogA)dialogs.CurrentDialog;
+            DialogA dialogA = (DialogA)dialogs.CurrentDialog;
             Assert.IsTrue(dialogs.HandleBackButton());
             yield return WaitFor(() => dialogs.DialogCount == 0);
-            Assert.IsTrue(a == null || a.BackPressed);
+            Assert.IsTrue(dialogA == null || dialogA.BackPressed);
         }
 
         [UnityTest]
@@ -216,7 +270,7 @@ namespace LastLight.UIKit.Tests
         public IEnumerator Alert_AcceptReportsStatusAndCallback()
         {
             AlertCloseStatus? result = null;
-            alerts.ShowAlert<AlertA>(s => result = s);
+            alerts.ShowAlert<AlertA>(alertCloseStatus => result = alertCloseStatus);
             yield return WaitFor(() => alerts.CurrentAlert != null && alerts.IsAlertAnimationCompleted);
             Assert.IsTrue(AlertManager.HasActiveAlert);
             alerts.CurrentAlert.CloseAlert(AlertCloseStatus.eAccepted);
@@ -256,9 +310,9 @@ namespace LastLight.UIKit.Tests
         {
             alerts.ShowAlert<AlertA>();
             yield return WaitFor(() => alerts.CurrentAlert != null && alerts.IsAlertAnimationCompleted);
-            Alert a = alerts.CurrentAlert;
-            a.CloseAlert(AlertCloseStatus.eAccepted);
-            a.CloseAlert(AlertCloseStatus.eDeclined);
+            Alert alert = alerts.CurrentAlert;
+            alert.CloseAlert(AlertCloseStatus.eAccepted);
+            alert.CloseAlert(AlertCloseStatus.eDeclined);
             yield return WaitFor(() => alerts.AlertCount == 0);
             yield return null;
             CollectionAssert.AreEqual(new[] { "accept" }, AlertA.Log);

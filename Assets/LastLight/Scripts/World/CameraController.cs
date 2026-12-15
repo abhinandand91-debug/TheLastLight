@@ -27,26 +27,12 @@ namespace LastLight
 
         public bool InputBlocked { get; set; }
 
+        //--------- Unity Methods ------
         private void Awake()
         {
             cam = GetComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = 5.5f;
-        }
-
-        public void SetBounds(Rect worldBounds, Vector2 focus)
-        {
-            bounds = worldBounds;
-            Vector3 p = transform.position;
-            p.x = focus.x;
-            p.y = focus.y;
-            transform.position = p;
-            Clamp();
-        }
-
-        private bool PointerOverUI(int fingerId = -1)
-        {
-            return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(fingerId);
         }
 
         private void Update()
@@ -61,17 +47,40 @@ namespace LastLight
             HandlePointer();
         }
 
+        //--------- Unity Methods ------
+        public void SetBounds(Rect worldBounds, Vector2 focus)
+        {
+            bounds = worldBounds;
+            Vector3 cameraPosition = transform.position;
+            cameraPosition.x = focus.x;
+            cameraPosition.y = focus.y;
+            transform.position = cameraPosition;
+            Clamp();
+        }
+
+        private bool PointerOverUI(int fingerId = -1)
+        {
+            return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(fingerId);
+        }
+
         private void HandleZoom()
         {
             float delta = 0f;
-            if (Mathf.Abs(Input.mouseScrollDelta.y) > 0.01f && !PointerOverUI()) delta = -Input.mouseScrollDelta.y * 0.5f;
+            if (Mathf.Abs(Input.mouseScrollDelta.y) > 0.01f && !PointerOverUI())
+            {
+                delta = -Input.mouseScrollDelta.y * 0.5f;
+            }
 
             if (Input.touchCount == 2)
             {
-                Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
-                float prev = ((a.position - a.deltaPosition) - (b.position - b.deltaPosition)).magnitude;
-                float now = (a.position - b.position).magnitude;
-                if (prev > 1f) delta = (prev - now) * 0.01f;
+                Touch firstTouch = Input.GetTouch(0), secondTouch = Input.GetTouch(1);
+                float prev = ((firstTouch.position - firstTouch.deltaPosition) - (secondTouch.position - secondTouch.deltaPosition)).magnitude;
+                float now = (firstTouch.position - secondTouch.position).magnitude;
+                if (prev > 1f)
+                {
+                    delta = (prev - now) * 0.01f;
+                }
+
                 dragging = true; // never treat a pinch as a tap
             }
 
@@ -84,12 +93,19 @@ namespace LastLight
 
         private void HandlePointer()
         {
-            if (Input.touchCount >= 2) return;
+            if (Input.touchCount >= 2)
+            {
+                return;
+            }
 
             if (Input.GetMouseButtonDown(0))
             {
                 bool touch = Input.touchCount > 0;
-                if (PointerOverUI(touch ? Input.GetTouch(0).fingerId : -1)) return;
+                if (PointerOverUI(touch ? Input.GetTouch(0).fingerId : -1))
+                {
+                    return;
+                }
+
                 pressing = true;
                 dragging = false;
                 pressScreen = Input.mousePosition;
@@ -99,7 +115,11 @@ namespace LastLight
             }
             else if (pressing && Input.GetMouseButton(0))
             {
-                if (!dragging && (((Vector2)Input.mousePosition) - pressScreen).magnitude > 12f) dragging = true;
+                if (!dragging && (((Vector2)Input.mousePosition) - pressScreen).magnitude > 12f)
+                {
+                    dragging = true;
+                }
+
                 if (dragging)
                 {
                     Vector3 current = cam.ScreenToWorldPoint(Input.mousePosition);
@@ -111,7 +131,11 @@ namespace LastLight
             else if (pressing && Input.GetMouseButtonUp(0))
             {
                 pressing = false;
-                if (!dragging && Time.unscaledTime - pressTime < 0.6f) Tap(cam.ScreenToWorldPoint(Input.mousePosition));
+                if (!dragging && Time.unscaledTime - pressTime < 0.6f)
+                {
+                    Tap(cam.ScreenToWorldPoint(Input.mousePosition));
+                }
+
                 dragging = false;
             }
         }
@@ -122,8 +146,11 @@ namespace LastLight
             Tappable best = null;
             foreach (Collider2D hit in hits)
             {
-                Tappable t = hit.GetComponent<Tappable>();
-                if (t != null && t.isActiveAndEnabled && (best == null || t.Priority > best.Priority)) best = t;
+                Tappable tappable = hit.GetComponent<Tappable>();
+                if (tappable != null && tappable.isActiveAndEnabled && (best == null || tappable.Priority > best.Priority))
+                {
+                    best = tappable;
+                }
             }
             if (best != null && best.OnTap != null)
             {
@@ -136,12 +163,12 @@ namespace LastLight
         {
             float halfH = cam.orthographicSize;
             float halfW = halfH * cam.aspect;
-            Vector3 p = transform.position;
+            Vector3 cameraPosition = transform.position;
             float minX = bounds.xMin + halfW, maxX = bounds.xMax - halfW;
             float minY = bounds.yMin + halfH, maxY = bounds.yMax - halfH;
-            p.x = minX > maxX ? bounds.center.x : Mathf.Clamp(p.x, minX, maxX);
-            p.y = minY > maxY ? bounds.center.y : Mathf.Clamp(p.y, minY, maxY);
-            transform.position = p;
+            cameraPosition.x = minX > maxX ? bounds.center.x : Mathf.Clamp(cameraPosition.x, minX, maxX);
+            cameraPosition.y = minY > maxY ? bounds.center.y : Mathf.Clamp(cameraPosition.y, minY, maxY);
+            transform.position = cameraPosition;
         }
     }
 }

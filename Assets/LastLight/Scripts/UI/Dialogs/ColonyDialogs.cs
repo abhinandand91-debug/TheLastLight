@@ -10,12 +10,22 @@ namespace LastLight
         public static string Costs(List<CostDef> costs)
         {
             List<string> parts = new List<string>();
-            foreach (CostDef c in costs) parts.Add(c.amount + " " + SliceConfig.ResourceName(c.res));
+            foreach (CostDef cost in costs)
+            {
+                parts.Add(cost.amount + " " + SliceConfig.ResourceName(cost.res));
+            }
+
             return string.Join(", ", parts.ToArray());
         }
 
-        public static string Rate(float perMinute) { return (perMinute >= 0 ? "+" : "") + perMinute.ToString("0.0") + "/min"; }
-        public static Color LookColor(string specialistId) { return SliceConfig.ParseColor(SliceConfig.Specialist(specialistId).color); }
+        public static string Rate(float perMinute)
+        {
+            return (perMinute >= 0 ? "+" : "") + perMinute.ToString("0.0") + "/min";
+        }
+        public static Color LookColor(string specialistId)
+        {
+            return SliceConfig.ParseColor(SliceConfig.Specialist(specialistId).color);
+        }
     }
 
     public class BuildRoomDialog : GameDialog
@@ -32,13 +42,17 @@ namespace LastLight
 
             foreach (RoomDef def in SliceConfig.Data.rooms)
             {
-                if (!def.buildable) continue;
+                if (!def.buildable)
+                {
+                    continue;
+                }
+
                 RoomDef room = def;
                 bool afford = GameState.CanAfford(room.cost);
                 string sub = room.description + "\nCost: " + Fmt.Costs(room.cost) + "  |  Build time " + UIB.Duration(room.buildSeconds);
-                Button b;
-                Row(content, SliceConfig.ParseColor(room.color), room.name, sub, out b, "Build", afford ? UIB.Green : UIB.Grey, () => Build(spot, room), 118);
-                b.interactable = afford;
+                Button button;
+                Row(content, SliceConfig.ParseColor(room.color), room.name, sub, out button, "Build", afford ? UIB.Green : UIB.Grey, () => Build(spot, room), 118);
+                button.interactable = afford;
             }
         }
 
@@ -46,7 +60,11 @@ namespace LastLight
         {
             RoomState built;
             string error = Simulation.Build(spot.x, spot.y, room.id, out built);
-            if (error != null) { Fail(error); return; }
+            if (error != null)
+            {
+                Fail(error);
+                return;
+            }
             GameAudio.Play(GameAudio.Sfx.Build);
             Toast.Show(room.name + " is being built.");
             OnCloseDialog();
@@ -63,7 +81,15 @@ namespace LastLight
             ClearBody();
             int uid = Data is int ? (int)Data : 0;
             RoomState room = GameState.Room(uid);
-            if (room == null) { if (!IsClosing) OnCloseDialog(); return; }
+            if (room == null)
+            {
+                if (!IsClosing)
+                {
+                    OnCloseDialog();
+                }
+
+                return;
+            }
             RoomDef def = SliceConfig.Room(room.defId);
             TitleLabel.text = def.name + (room.level > 1 ? "  (Level " + room.level + ")" : "");
 
@@ -77,9 +103,9 @@ namespace LastLight
             RoomStatus status = Simulation.StatusOf(room);
             if (status == RoomStatus.Building)
             {
-                Text t = UIB.Label(content, "", 26, UIB.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-                UIB.Size(t.gameObject, -1, 70);
-                System.Action update = () => t.text = "Working on it... " + Mathf.CeilToInt((float)(room.readyAt - GameState.NowD)) + "s";
+                Text label = UIB.Label(content, "", 26, UIB.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIB.Size(label.gameObject, -1, 70);
+                System.Action update = () => label.text = "Working on it... " + Mathf.CeilToInt((float)(room.readyAt - GameState.NowD)) + "s";
                 update();
                 AddTicker(update);
                 return;
@@ -89,10 +115,25 @@ namespace LastLight
             List<string> lines = new List<string>();
             float eff = Simulation.Efficiency(room);
             if (!string.IsNullOrEmpty(def.produces))
+            {
                 lines.Add("Produces " + SliceConfig.ResourceName(def.produces) + ": " + Fmt.Rate(def.perMinute * eff));
-            foreach (CostDef c in def.consumes) lines.Add("Uses " + SliceConfig.ResourceName(c.res) + ": " + c.amount + "/min");
-            if (def.housing > 0) lines.Add("Houses " + def.housing + " colonists");
-            if (def.workers > 0) lines.Add("Efficiency: " + Mathf.RoundToInt(eff * 100) + "%");
+            }
+
+            foreach (CostDef consume in def.consumes)
+            {
+                lines.Add("Uses " + SliceConfig.ResourceName(consume.res) + ": " + consume.amount + "/min");
+            }
+
+            if (def.housing > 0)
+            {
+                lines.Add("Houses " + def.housing + " colonists");
+            }
+
+            if (def.workers > 0)
+            {
+                lines.Add("Efficiency: " + Mathf.RoundToInt(eff * 100) + "%");
+            }
+
             Text summary = UIB.Label(content, string.Join("\n", lines.ToArray()), 22, UIB.Ink, TextAnchor.MiddleLeft);
             UIB.Size(summary.gameObject, -1, 30 + lines.Count * 30);
 
@@ -100,12 +141,12 @@ namespace LastLight
             List<SpecialistState> workers = Simulation.Workers(room.uid);
             Text header = UIB.Label(content, "Specialists (" + workers.Count + "/" + Mathf.Max(1, def.workers) + ")", 26, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIB.Size(header.gameObject, -1, 44);
-            foreach (SpecialistState w in workers)
+            foreach (SpecialistState specialist in workers)
             {
-                SpecialistState worker = w;
-                SpecialistDef sd = SliceConfig.Specialist(w.id);
-                Button b;
-                RectTransform row = Row(content, Fmt.LookColor(w.id), sd.name, "", out b, "Remove", UIB.Red, () => Simulation.Assign(worker, null), 88);
+                SpecialistState worker = specialist;
+                SpecialistDef sd = SliceConfig.Specialist(specialist.id);
+                Button button;
+                RectTransform row = Row(content, Fmt.LookColor(specialist.id), sd.name, "", out button, "Remove", UIB.Red, () => Simulation.Assign(worker, null), 88);
                 Text sub = RowSubtitle(row);
                 System.Action update = () => sub.text = sd.role + "  |  Stamina " + Mathf.RoundToInt(worker.stamina) + "%" + (sd.skill == def.skill ? "  |  Skill match +25%" : "");
                 update();
@@ -131,7 +172,11 @@ namespace LastLight
                 {
                     string error = Simulation.Upgrade(room);
                     Fail(error);
-                    if (error == null) { GameAudio.Play(GameAudio.Sfx.Build); Toast.Show(def.name + " upgraded."); }
+                    if (error == null)
+                    {
+                        GameAudio.Play(GameAudio.Sfx.Build);
+                        Toast.Show(def.name + " upgraded.");
+                    }
                 }, 24);
                 UIB.Size(upgrade.gameObject, -1, 64);
             }
@@ -154,24 +199,32 @@ namespace LastLight
             UIB.Stretch((RectTransform)scroll.transform);
 
             int shown = 0;
-            foreach (SpecialistState s in GameState.Data.specialists)
+            foreach (SpecialistState specialist in GameState.Data.specialists)
             {
-                if (room != null && s.roomUid == room.uid) continue;
-                SpecialistState spec = s;
-                SpecialistDef sd = SliceConfig.Specialist(s.id);
-                bool injured = Simulation.IsInjured(s);
-                RoomState current = s.roomUid != 0 ? GameState.Room(s.roomUid) : null;
+                if (room != null && specialist.roomUid == room.uid)
+                {
+                    continue;
+                }
+
+                SpecialistState spec = specialist;
+                SpecialistDef sd = SliceConfig.Specialist(specialist.id);
+                bool injured = Simulation.IsInjured(specialist);
+                RoomState current = specialist.roomUid != 0 ? GameState.Room(specialist.roomUid) : null;
                 string where = injured ? "Injured" : (current == null ? "Unassigned" : "In " + SliceConfig.Room(current.defId).name);
                 string match = def != null && sd.skill == def.skill ? "  |  Skill match +25%" : "";
-                Button b;
-                Row(content, Fmt.LookColor(s.id), sd.name, sd.role + " (" + sd.traitText + ")\nStamina " + Mathf.RoundToInt(s.stamina) + "%  |  " + where + match,
-                    out b, "Assign", injured ? UIB.Grey : UIB.Green, () =>
+                Button button;
+                Row(content, Fmt.LookColor(specialist.id), sd.name, sd.role + " (" + sd.traitText + ")\nStamina " + Mathf.RoundToInt(specialist.stamina) + "%  |  " + where + match,
+                    out button, "Assign", injured ? UIB.Grey : UIB.Green, () =>
                     {
                         string error = Simulation.Assign(spec, room);
-                        if (error != null) { Fail(error); return; }
+                        if (error != null)
+                        {
+                            Fail(error);
+                            return;
+                        }
                         OnCloseDialog();
                     }, 104);
-                b.interactable = !injured;
+                button.interactable = !injured;
                 shown++;
             }
             if (shown == 0)
@@ -192,19 +245,19 @@ namespace LastLight
             ScrollRect scroll;
             RectTransform content = UIB.ScrollView(Body, out scroll);
             UIB.Stretch((RectTransform)scroll.transform);
-            foreach (SpecialistState s in GameState.Data.specialists)
+            foreach (SpecialistState specialist in GameState.Data.specialists)
             {
-                SpecialistState spec = s;
-                SpecialistDef sd = SliceConfig.Specialist(s.id);
-                Button b;
-                RectTransform row = Row(content, Fmt.LookColor(s.id), sd.name + "  -  " + sd.role, "", out b, "Unassign", UIB.Grey, () => Simulation.Assign(spec, null), 108);
+                SpecialistState spec = specialist;
+                SpecialistDef sd = SliceConfig.Specialist(specialist.id);
+                Button button;
+                RectTransform row = Row(content, Fmt.LookColor(specialist.id), sd.name + "  -  " + sd.role, "", out button, "Unassign", UIB.Grey, () => Simulation.Assign(spec, null), 108);
                 Text sub = RowSubtitle(row);
                 System.Action update = () =>
                 {
-                    RoomState r = spec.roomUid != 0 ? GameState.Room(spec.roomUid) : null;
+                    RoomState roomState = spec.roomUid != 0 ? GameState.Room(spec.roomUid) : null;
                     string where = Simulation.IsInjured(spec) ? "Injured, recovers in " + UIB.Duration((long)(spec.injuredUntil - GameState.NowD)) :
                         (GameState.Data.expedition.status == "travelling" && GameState.Data.expedition.team.Contains(spec.id) ? "On expedition" :
-                        (r == null ? "Unassigned" : SliceConfig.Room(r.defId).name));
+                        (roomState == null ? "Unassigned" : SliceConfig.Room(roomState.defId).name));
                     sub.text = "Trait: " + sd.trait + " (" + sd.traitText + ")\nStamina " + Mathf.RoundToInt(spec.stamina) + "%  |  " + where;
                 };
                 update();
@@ -232,9 +285,9 @@ namespace LastLight
 
             if (Expedition.IsTravelling)
             {
-                Text t = UIB.Label(col, "", 28, UIB.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-                UIB.Size(t.gameObject, -1, 90);
-                System.Action update = () => t.text = "The team is travelling... " + UIB.Duration((long)Mathf.Ceil((float)Expedition.SecondsLeft)) + " left";
+                Text label = UIB.Label(col, "", 28, UIB.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIB.Size(label.gameObject, -1, 90);
+                System.Action update = () => label.text = "The team is travelling... " + UIB.Duration((long)Mathf.Ceil((float)Expedition.SecondsLeft)) + " left";
                 update();
                 AddTicker(update);
                 return;
@@ -244,28 +297,44 @@ namespace LastLight
             Text teamHeader = UIB.Label(col, "Team (Elena leads)", 25, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIB.Size(teamHeader.gameObject, -1, 40);
 
-            foreach (SpecialistState s in GameState.Data.specialists)
+            foreach (SpecialistState specialist in GameState.Data.specialists)
             {
-                SpecialistState spec = s;
-                SpecialistDef sd = SliceConfig.Specialist(s.id);
-                bool lead = s.id == "elena";
-                bool fit = !Simulation.IsInjured(s) && s.stamina >= 30f;
-                bool on = team.Contains(s.id);
-                Button b;
-                Row(col, Fmt.LookColor(s.id), sd.name, sd.role + "  |  Stamina " + Mathf.RoundToInt(s.stamina) + "%" + (fit ? "" : "  |  not fit"), out b,
+                SpecialistState spec = specialist;
+                SpecialistDef sd = SliceConfig.Specialist(specialist.id);
+                bool lead = specialist.id == "elena";
+                bool fit = !Simulation.IsInjured(specialist) && specialist.stamina >= 30f;
+                bool on = team.Contains(specialist.id);
+                Button button;
+                Row(col, Fmt.LookColor(specialist.id), sd.name, sd.role + "  |  Stamina " + Mathf.RoundToInt(specialist.stamina) + "%" + (fit ? "" : "  |  not fit"), out button,
                     lead ? "Leader" : (on ? "In team" : "Add"), on ? UIB.Green : UIB.Blue, () =>
                     {
-                        if (lead) return;
-                        if (team.Contains(spec.id)) team.Remove(spec.id); else team.Add(spec.id);
+                        if (lead)
+                        {
+                            return;
+                        }
+
+                        if (team.Contains(spec.id))
+                        {
+                            team.Remove(spec.id);
+                        }
+                        else
+                        {
+                            team.Add(spec.id);
+                        }
+
                         Refresh();
                     }, 76);
-                b.interactable = fit && !lead;
+                button.interactable = fit && !lead;
             }
 
             Button go = UIB.Button(col, block == null ? "Launch expedition (-25 stamina each, 2 min)" : block, block == null ? UIB.Green : UIB.Grey, () =>
             {
                 string error = Expedition.Launch(new List<string>(team));
-                if (error != null) { Fail(error); return; }
+                if (error != null)
+                {
+                    Fail(error);
+                    return;
+                }
                 GameAudio.Play(GameAudio.Sfx.Success);
                 Toast.Show("The expedition has left the colony.");
                 OnCloseDialog();
@@ -294,12 +363,12 @@ namespace LastLight
 
             foreach (string res in new[] { Res.Energy, Res.Food, Res.Water, Res.Materials })
             {
-                string r = res;
+                string resourceKey = res;
                 Text line = UIB.Label(content, "", 23, UIB.Ink, TextAnchor.MiddleLeft);
                 UIB.Size(line.gameObject, -1, 38);
-                System.Action u = () => line.text = SliceConfig.ResourceName(r) + ":  " + Mathf.RoundToInt(GameState.Get(r)) + " / " + GameState.Cap(r) + "   (" + Fmt.Rate(Simulation.Rates[r]) + ")";
-                u();
-                AddTicker(u);
+                System.Action refreshLine = () => line.text = SliceConfig.ResourceName(resourceKey) + ":  " + Mathf.RoundToInt(GameState.Get(resourceKey)) + " / " + GameState.Cap(resourceKey) + "   (" + Fmt.Rate(Simulation.Rates[resourceKey]) + ")";
+                refreshLine();
+                AddTicker(refreshLine);
             }
             Text rare = UIB.Label(content, "Rare parts: " + Mathf.RoundToInt(GameState.Data.rare), 23, UIB.Ink, TextAnchor.MiddleLeft);
             UIB.Size(rare.gameObject, -1, 38);
@@ -307,15 +376,19 @@ namespace LastLight
             Text modsHeader = UIB.Label(content, "Active effects", 26, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIB.Size(modsHeader.gameObject, -1, 46);
             int shown = 0;
-            foreach (ModState m in GameState.Data.mods)
+            foreach (ModState modState in GameState.Data.mods)
             {
-                if (string.IsNullOrEmpty(m.label)) continue;
-                ModState mod = m;
+                if (string.IsNullOrEmpty(modState.label))
+                {
+                    continue;
+                }
+
+                ModState mod = modState;
                 Text line = UIB.Label(content, "", 21, UIB.Ink, TextAnchor.MiddleLeft);
                 UIB.Size(line.gameObject, -1, 56);
-                System.Action u = () => line.text = mod.label + ":  " + Describe(mod) + (mod.expiresAt > 0 ? "   (" + UIB.Duration((long)(mod.expiresAt - GameState.NowD)) + " left)" : "   (permanent)");
-                u();
-                AddTicker(u);
+                System.Action refreshLine = () => line.text = mod.label + ":  " + Describe(mod) + (mod.expiresAt > 0 ? "   (" + UIB.Duration((long)(mod.expiresAt - GameState.NowD)) + " left)" : "   (permanent)");
+                refreshLine();
+                AddTicker(refreshLine);
                 shown++;
             }
             if (shown == 0)
@@ -325,14 +398,22 @@ namespace LastLight
             }
         }
 
-        private static string Describe(ModState m)
+        private static string Describe(ModState modState)
         {
-            if (m.key.StartsWith("flat:")) return (m.amount >= 0 ? "+" : "") + m.amount + " " + SliceConfig.ResourceName(m.key.Substring(5)) + "/min";
-            if (m.key == "stab") return "Stability +" + m.amount;
-            string kind = m.key.StartsWith("prod:") ? "output" : "usage";
-            string what = m.key.Substring(5);
+            if (modState.key.StartsWith("flat:"))
+            {
+                return (modState.amount >= 0 ? "+" : "") + modState.amount + " " + SliceConfig.ResourceName(modState.key.Substring(5)) + "/min";
+            }
+
+            if (modState.key == "stab")
+            {
+                return "Stability +" + modState.amount;
+            }
+
+            string kind = modState.key.StartsWith("prod:") ? "output" : "usage";
+            string what = modState.key.Substring(5);
             string target = what == "all" ? "all" : SliceConfig.ResourceName(what);
-            return (m.amount >= 0 ? "+" : "") + Mathf.RoundToInt(m.amount * 100) + "% " + target + " " + kind;
+            return (modState.amount >= 0 ? "+" : "") + Mathf.RoundToInt(modState.amount * 100) + "% " + target + " " + kind;
         }
     }
 
@@ -349,22 +430,47 @@ namespace LastLight
             UIB.VGroup(column.gameObject, 12, 6);
 
             Button sfx = UIB.Button(column, "Sound effects: " + (GameState.Data.sfxOn ? "ON" : "OFF"), GameState.Data.sfxOn ? UIB.Green : UIB.Grey,
-                () => { GameState.Data.sfxOn = !GameState.Data.sfxOn; GameState.RaiseChanged(); }, 25);
+                () =>
+                {
+                    GameState.Data.sfxOn = !GameState.Data.sfxOn;
+                    GameState.RaiseChanged();
+                }, 25);
             UIB.Size(sfx.gameObject, -1, 66);
             Button music = UIB.Button(column, "Music: " + (GameState.Data.musicOn ? "ON" : "OFF"), GameState.Data.musicOn ? UIB.Green : UIB.Grey,
-                () => { GameState.Data.musicOn = !GameState.Data.musicOn; GameAudio.ApplySettings(); GameState.RaiseChanged(); }, 25);
+                () =>
+                {
+                    GameState.Data.musicOn = !GameState.Data.musicOn;
+                    GameAudio.ApplySettings();
+                    GameState.RaiseChanged();
+                }, 25);
             UIB.Size(music.gameObject, -1, 66);
-            Button save = UIB.Button(column, "Save now", UIB.Blue, () => { GameState.Save(); Toast.Show("Saved."); }, 25);
+            Button save = UIB.Button(column, "Save now", UIB.Blue, () =>
+            {
+                GameState.Save();
+                Toast.Show("Saved.");
+            }, 25);
             UIB.Size(save.gameObject, -1, 66);
 
             Text dbg = UIB.Label(column, "Playtest tools", 22, UIB.Grey, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIB.Size(dbg.gameObject, -1, 36);
-            Button ff = UIB.Button(column, "Fast-forward 5 minutes", UIB.Gold, () => { GameRoot.Instance.Skip(300); Toast.Show("Skipped 5 minutes."); }, 24);
+            Button ff = UIB.Button(column, "Fast-forward 5 minutes", UIB.Gold, () =>
+            {
+                GameRoot.Instance.Skip(300);
+                Toast.Show("Skipped 5 minutes.");
+            }, 24);
             UIB.Size(ff.gameObject, -1, 62);
-            Button away = UIB.Button(column, "Simulate leaving for 2 hours", UIB.Gold, () => { OnCloseDialog(); GameRoot.Instance.SimulateAway(7200); }, 24);
+            Button away = UIB.Button(column, "Simulate leaving for 2 hours", UIB.Gold, () =>
+            {
+                OnCloseDialog();
+                GameRoot.Instance.SimulateAway(7200);
+            }, 24);
             UIB.Size(away.gameObject, -1, 62);
             Button restart = UIB.Button(column, "Restart the run", UIB.Red, () =>
-                Alerts.Confirm("Restart the run?", "Your colony and its memories will be replaced by a new run.", () => { OnCloseDialog(); GameRoot.Instance.RestartRun(); }, "Restart", "Cancel"), 24);
+                Alerts.Confirm("Restart the run?", "Your colony and its memories will be replaced by a new run.", () =>
+                {
+                    OnCloseDialog();
+                    GameRoot.Instance.RestartRun();
+                }, "Restart", "Cancel"), 24);
             UIB.Size(restart.gameObject, -1, 62);
         }
     }
@@ -387,25 +493,37 @@ namespace LastLight
             UIB.Size(intro.gameObject, -1, 60);
 
             List<MemoryEntry> entries = new List<MemoryEntry>(GameState.Data.memory);
-            entries.Sort((a, b) => a.at.CompareTo(b.at));
-            foreach (MemoryEntry m in entries)
+            entries.Sort((left, right) => left.at.CompareTo(right.at));
+            foreach (MemoryEntry memoryEntry in entries)
             {
-                MemoryEntry entry = m;
-                MemoryEntry cause = m.causeId != 0 ? GameState.Memory(m.causeId) : null;
+                MemoryEntry entry = memoryEntry;
+                MemoryEntry cause = memoryEntry.causeId != 0 ? GameState.Memory(memoryEntry.causeId) : null;
                 Image card = UIB.Box(content, UIB.Card, "Entry");
                 UIB.Size(card.gameObject, -1, cause != null ? 130 : 108);
                 UIB.VGroup(card.gameObject, 2, 10).childAlignment = TextAnchor.MiddleLeft;
-                UIB.Label(card.transform, GameState.ColonyClock(m.at) + "  |  " + (m.kind == "callback" ? "Consequence" : "Decision"), 17, UIB.Grey, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIB.Label(card.transform, m.title, 24, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-                if (!string.IsNullOrEmpty(m.effectText)) UIB.Label(card.transform, m.effectText, 18, new Color(0.5f, 0.35f, 0.1f), TextAnchor.MiddleLeft);
-                if (cause != null) UIB.Label(card.transform, "Because of: " + cause.title, 18, UIB.Blue, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIB.Label(card.transform, GameState.ColonyClock(memoryEntry.at) + "  |  " + (memoryEntry.kind == "callback" ? "Consequence" : "Decision"), 17, UIB.Grey, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIB.Label(card.transform, memoryEntry.title, 24, UIB.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+                if (!string.IsNullOrEmpty(memoryEntry.effectText))
+                {
+                    UIB.Label(card.transform, memoryEntry.effectText, 18, new Color(0.5f, 0.35f, 0.1f), TextAnchor.MiddleLeft);
+                }
+
+                if (cause != null)
+                {
+                    UIB.Label(card.transform, "Because of: " + cause.title, 18, UIB.Blue, TextAnchor.MiddleLeft, FontStyle.Bold);
+                }
+
                 _ = entry;
             }
 
             RectTransform row = UIB.NewRect(Body, "Buttons");
             UIB.Anchor(row, 0, 0, 1, 0, 0, 10, 0, -84);
             UIB.HGroup(row.gameObject, 16, 0, true, true);
-            UIB.Button(row, "Try a different decision", UIB.Gold, () => { OnCloseDialog(); GameRoot.Instance.RestartRun(true); }, 25);
+            UIB.Button(row, "Try a different decision", UIB.Gold, () =>
+            {
+                OnCloseDialog();
+                GameRoot.Instance.RestartRun(true);
+            }, 25);
             UIB.Button(row, "Keep playing", UIB.Green, () => OnCloseDialog(), 25);
         }
     }

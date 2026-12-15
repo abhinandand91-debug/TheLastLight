@@ -11,7 +11,12 @@ namespace LastLight
         public static readonly string[] Visible = { Energy, Food, Water };
     }
 
-    [Serializable] public class CostDef { public string res; public int amount; }
+    [Serializable]
+    public class CostDef
+    {
+        public string res;
+        public int amount;
+    }
 
     [Serializable]
     public class RoomDef
@@ -32,7 +37,12 @@ namespace LastLight
 
     // ------------------------------------------------------------------ decisions
 
-    [Serializable] public class RequirementDef { public string flag; public float minAge; }
+    [Serializable]
+    public class RequirementDef
+    {
+        public string flag;
+        public float minAge;
+    }
 
     /// <summary>
     /// All set fields must hold. If resourceBelow is set, the resource condition can be replaced by
@@ -106,42 +116,94 @@ namespace LastLight
         private static readonly Dictionary<string, DecisionDef> decisions = new Dictionary<string, DecisionDef>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { data = null; }
+        private static void Reset()
+        {
+            data = null;
+        }
 
-        public static SliceData Data { get { Load(); return data; } }
+        public static SliceData Data
+        {
+            get
+            {
+                Load();
+                return data;
+            }
+        }
 
         public static void Load()
         {
-            if (data != null) return;
+            if (data != null)
+            {
+                return;
+            }
+
             TextAsset asset = Resources.Load<TextAsset>("Data/slice");
-            if (asset == null) throw new InvalidOperationException("Resources/Data/slice.json is missing.");
+            if (asset == null)
+            {
+                throw new InvalidOperationException("Resources/Data/slice.json is missing.");
+            }
+
             data = JsonUtility.FromJson<SliceData>(asset.text);
-            rooms.Clear(); specialists.Clear(); decisions.Clear();
-            foreach (RoomDef r in data.rooms) rooms[r.id] = r;
-            foreach (SpecialistDef s in data.specialists) specialists[s.id] = s;
-            foreach (DecisionDef d in data.decisions) decisions[d.id] = d;
+            rooms.Clear();
+            specialists.Clear();
+            decisions.Clear();
+            foreach (RoomDef room in data.rooms)
+            {
+                rooms[room.id] = room;
+            }
+
+            foreach (SpecialistDef specialist in data.specialists)
+            {
+                specialists[specialist.id] = specialist;
+            }
+
+            foreach (DecisionDef decision in data.decisions)
+            {
+                decisions[decision.id] = decision;
+            }
         }
 
-        public static RoomDef Room(string id) { Load(); RoomDef r; return rooms.TryGetValue(id ?? "", out r) ? r : null; }
-        public static SpecialistDef Specialist(string id) { Load(); SpecialistDef s; return specialists.TryGetValue(id ?? "", out s) ? s : null; }
-        public static DecisionDef Decision(string id) { Load(); DecisionDef d; return decisions.TryGetValue(id ?? "", out d) ? d : null; }
+        public static RoomDef Room(string id)
+        {
+            Load();
+            RoomDef roomDef;
+            return rooms.TryGetValue(id ?? "", out roomDef) ? roomDef : null;
+        }
+        public static SpecialistDef Specialist(string id)
+        {
+            Load();
+            SpecialistDef specialistDef;
+            return specialists.TryGetValue(id ?? "", out specialistDef) ? specialistDef : null;
+        }
+        public static DecisionDef Decision(string id)
+        {
+            Load();
+            DecisionDef decisionDef;
+            return decisions.TryGetValue(id ?? "", out decisionDef) ? decisionDef : null;
+        }
 
         public static Color ParseColor(string hex)
         {
-            Color c;
-            return ColorUtility.TryParseHtmlString(hex, out c) ? c : Color.magenta;
+            Color color;
+            return ColorUtility.TryParseHtmlString(hex, out color) ? color : Color.magenta;
         }
 
         public static string ResourceName(string res)
         {
             switch (res)
             {
-                case Res.Energy: return "Energy";
-                case Res.Food: return "Food";
-                case Res.Water: return "Water";
-                case Res.Materials: return "Materials";
-                case Res.Rare: return "Rare parts";
-                default: return res;
+                case Res.Energy:
+                    return "Energy";
+                case Res.Food:
+                    return "Food";
+                case Res.Water:
+                    return "Water";
+                case Res.Materials:
+                    return "Materials";
+                case Res.Rare:
+                    return "Rare parts";
+                default:
+                    return res;
             }
         }
     }

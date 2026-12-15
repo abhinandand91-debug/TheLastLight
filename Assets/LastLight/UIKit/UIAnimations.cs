@@ -64,13 +64,24 @@ namespace LastLight.UIKit
             if (rt == null || type == UIAnimationType.None)
             {
                 Reset(rt, group, restPos, restScale);
-                if (onStart != null) onStart();
-                if (onComplete != null) onComplete();
+                if (onStart != null)
+                {
+                    onStart();
+                }
+
+                if (onComplete != null)
+                {
+                    onComplete();
+                }
+
                 return;
             }
 
             DOTween.Kill(rt);
-            if (group != null) DOTween.Kill(group);
+            if (group != null)
+            {
+                DOTween.Kill(group);
+            }
 
             float duration = entry ? EntryDuration : ExitDuration;
             Sequence seq = DOTween.Sequence().SetTarget(rt).SetUpdate(true);
@@ -82,25 +93,58 @@ namespace LastLight.UIKit
             switch (type)
             {
                 case UIAnimationType.Pop:
-                    if (entry) fromScale = restScale * 0.8f; else toScale = restScale * 0.85f;
+                    if (entry)
+                    {
+                        fromScale = restScale * 0.8f;
+                    }
+                    else
+                    {
+                        toScale = restScale * 0.85f;
+                    }
+
                     break;
                 case UIAnimationType.SlideUp:
                     float offset = -Mathf.Max(400f, rt.rect.height);
-                    if (entry) fromPos = restPos + new Vector2(0f, offset); else toPos = restPos + new Vector2(0f, offset);
+                    if (entry)
+                    {
+                        fromPos = restPos + new Vector2(0f, offset);
+                    }
+                    else
+                    {
+                        toPos = restPos + new Vector2(0f, offset);
+                    }
+
                     break;
             }
 
             rt.anchoredPosition = fromPos;
             rt.localScale = fromScale;
-            if (group != null) group.alpha = fromAlpha;
-
-            seq.Join(DOTween.To(() => rt.localScale, v => rt.localScale = v, toScale, duration).SetEase(entry ? Ease.OutBack : Ease.InQuad));
-            seq.Join(DOTween.To(() => rt.anchoredPosition, v => rt.anchoredPosition = v, toPos, duration).SetEase(Ease.OutCubic));
             if (group != null)
-                seq.Join(DOTween.To(() => group.alpha, v => group.alpha = v, toAlpha, duration));
+            {
+                group.alpha = fromAlpha;
+            }
 
-            seq.OnStart(() => { if (onStart != null) onStart(); });
-            seq.OnComplete(() => { if (onComplete != null) onComplete(); });
+            seq.Join(DOTween.To(() => rt.localScale, scale => rt.localScale = scale, toScale, duration).SetEase(entry ? Ease.OutBack : Ease.InQuad));
+            seq.Join(DOTween.To(() => rt.anchoredPosition, position => rt.anchoredPosition = position, toPos, duration).SetEase(Ease.OutCubic));
+            if (group != null)
+            {
+                seq.Join(DOTween.To(() => group.alpha, fadeAlpha => group.alpha = fadeAlpha, toAlpha, duration));
+            }
+
+            seq.OnStart(() =>
+            {
+                if (onStart != null)
+                {
+                    onStart();
+                }
+            });
+            seq.OnComplete(() =>
+            {
+                if (onComplete != null)
+                {
+                    onComplete();
+                }
+            });
         }
     }
 }

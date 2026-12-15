@@ -12,13 +12,21 @@ namespace LastLight
         private static Font font;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { square = circle = rounded = null; font = null; }
+        private static void Reset()
+        {
+            square = circle = rounded = null;
+            font = null;
+        }
 
         public static Font Font
         {
             get
             {
-                if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                if (font == null)
+                {
+                    font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                }
+
                 return font;
             }
         }
@@ -30,12 +38,16 @@ namespace LastLight
             {
                 if (square == null)
                 {
-                    Texture2D t = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                    Texture2D texture = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
                     Color[] px = new Color[16];
-                    for (int i = 0; i < px.Length; i++) px[i] = Color.white;
-                    t.SetPixels(px);
-                    t.Apply();
-                    square = Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                    for (int index = 0; index < px.Length; index++)
+                    {
+                        px[index] = Color.white;
+                    }
+
+                    texture.SetPixels(px);
+                    texture.Apply();
+                    square = Sprite.Create(texture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
                 }
                 return square;
             }
@@ -46,7 +58,11 @@ namespace LastLight
         {
             get
             {
-                if (circle == null) circle = MakeRounded(64, 32, 64f, false);
+                if (circle == null)
+                {
+                    circle = MakeRounded(64, 32, 64f, false);
+                }
+
                 return circle;
             }
         }
@@ -56,31 +72,35 @@ namespace LastLight
         {
             get
             {
-                if (rounded == null) rounded = MakeRounded(48, 14, 100f, true);
+                if (rounded == null)
+                {
+                    rounded = MakeRounded(48, 14, 100f, true);
+                }
+
                 return rounded;
             }
         }
 
         private static Sprite MakeRounded(int size, float radius, float ppu, bool sliced)
         {
-            Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             Color[] px = new Color[size * size];
             float half = size / 2f;
-            for (int y = 0; y < size; y++)
+            for (int row = 0; row < size; row++)
             {
-                for (int x = 0; x < size; x++)
+                for (int column = 0; column < size; column++)
                 {
-                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - half) - (half - radius), 0f);
-                    float dy = Mathf.Max(Mathf.Abs(y + 0.5f - half) - (half - radius), 0f);
+                    float dx = Mathf.Max(Mathf.Abs(column + 0.5f - half) - (half - radius), 0f);
+                    float dy = Mathf.Max(Mathf.Abs(row + 0.5f - half) - (half - radius), 0f);
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     float alpha = Mathf.Clamp01(radius - dist + 0.5f);
-                    px[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                    px[row * size + column] = new Color(1f, 1f, 1f, alpha);
                 }
             }
-            t.SetPixels(px);
-            t.Apply();
+            texture.SetPixels(px);
+            texture.Apply();
             Vector4 border = sliced ? new Vector4(radius, radius, radius, radius) : Vector4.zero;
-            return Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, border);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, border);
         }
 
         // ------------------------------------------------------------------ world objects
