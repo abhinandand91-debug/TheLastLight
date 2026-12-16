@@ -154,15 +154,15 @@ namespace LastLight
             }
             if (workers.Count < Mathf.Max(1, def.workers) && def.workers > 0)
             {
-                Button add = UIB.Button(content, "+ Assign a specialist", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<SpecialistPickerDialog>(room.uid), 24);
+                Button add = UIB.Button(content, "+ Assign a specialist", UIB.Blue, () => Services.Dialogs.ShowDialog<SpecialistPickerDialog>(room.uid), 24);
                 UIB.Size(add.gameObject, -1, 64);
             }
 
             if (def.id == "command")
             {
-                Button exp = UIB.Button(content, "Expeditions", UIB.Green, () => GameDialogManager.Instance.ShowDialog<ExpeditionDialog>(), 26);
+                Button exp = UIB.Button(content, "Expeditions", UIB.Green, () => Services.Dialogs.ShowDialog<ExpeditionDialog>(), 26);
                 UIB.Size(exp.gameObject, -1, 70);
-                Button mem = UIB.Button(content, "Colony Memory", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<MemoryDialog>(), 26);
+                Button mem = UIB.Button(content, "Colony Memory", UIB.Blue, () => Services.Dialogs.ShowDialog<MemoryDialog>(), 26);
                 UIB.Size(mem.gameObject, -1, 70);
             }
             else
@@ -455,21 +455,21 @@ namespace LastLight
             UIB.Size(dbg.gameObject, -1, 36);
             Button ff = UIB.Button(column, "Fast-forward 5 minutes", UIB.Gold, () =>
             {
-                GameRoot.Instance.Skip(300);
+                Services.Root.Skip(300);
                 Toast.Show("Skipped 5 minutes.");
             }, 24);
             UIB.Size(ff.gameObject, -1, 62);
             Button away = UIB.Button(column, "Simulate leaving for 2 hours", UIB.Gold, () =>
             {
                 OnCloseDialog();
-                GameRoot.Instance.SimulateAway(7200);
+                Services.Root.SimulateAway(7200);
             }, 24);
             UIB.Size(away.gameObject, -1, 62);
             Button restart = UIB.Button(column, "Restart the run", UIB.Red, () =>
-                Alerts.Confirm("Restart the run?", "Your colony and its memories will be replaced by a new run.", () =>
+                Services.Alerts.Confirm("Restart the run?", "Your colony and its memories will be replaced by a new run.", () =>
                 {
                     OnCloseDialog();
-                    GameRoot.Instance.RestartRun();
+                    Services.Root.RestartRun();
                 }, "Restart", "Cancel"), 24);
             UIB.Size(restart.gameObject, -1, 62);
         }
@@ -522,7 +522,7 @@ namespace LastLight
             UIB.Button(row, "Try a different decision", UIB.Gold, () =>
             {
                 OnCloseDialog();
-                GameRoot.Instance.RestartRun(true);
+                Services.Root.RestartRun(true);
             }, 25);
             UIB.Button(row, "Keep playing", UIB.Green, () => OnCloseDialog(), 25);
         }

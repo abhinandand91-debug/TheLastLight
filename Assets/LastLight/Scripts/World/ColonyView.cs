@@ -12,6 +12,7 @@ namespace LastLight
         private SpriteRenderer wall, overlay, light;
         private TextMesh status;
         private int shownLevel;
+        private GameServices services;
         private readonly Dictionary<string, CharacterView> people = new Dictionary<string, CharacterView>();
         private readonly List<string> stale = new List<string>();
 
@@ -48,11 +49,12 @@ namespace LastLight
         }
 
         //--------- Unity Methods ------
-        public static RoomView Create(Transform parent, RoomState room)
+        public static RoomView Create(Transform parent, RoomState room, GameServices services)
         {
             GameObject go = new GameObject("Room_" + room.defId);
             go.transform.SetParent(parent, false);
             RoomView roomView = go.AddComponent<RoomView>();
+            roomView.services = services;
             roomView.Uid = room.uid;
             roomView.state = room;
             roomView.def = SliceConfig.Room(room.defId);
@@ -106,7 +108,7 @@ namespace LastLight
             col.size = Vector2.one;
             Tappable tap = wall.gameObject.AddComponent<Tappable>();
             tap.Priority = 1;
-            tap.OnTap = () => GameDialogManager.Instance.ShowDialog<RoomDialog>(state.uid);
+            tap.OnTap = () => services.Dialogs.ShowDialog<RoomDialog>(state.uid);
         }
 
         private void BuildProps(float width, float height, Color roomColor)
@@ -199,6 +201,7 @@ namespace LastLight
         private SpriteRenderer reactorGlow, reactorCore, alarmTint;
         private TextMesh reactorLabel;
         private bool dirty = true;
+        private GameServices services;
 
         public static Rect WorldBounds
         {
@@ -207,6 +210,11 @@ namespace LastLight
                 SliceData sliceData = SliceConfig.Data;
                 return new Rect(-2f, -sliceData.floors * FloorH - 1.5f, sliceData.columns * CellW + 4f, sliceData.floors * FloorH + 5f);
             }
+        }
+
+        public void Initialize(GameServices gameServices)
+        {
+            services = gameServices;
         }
 
         //--------- Unity Methods ------
@@ -318,7 +326,7 @@ namespace LastLight
                 text = "The reactor is dormant while Arjun studies it.";
             }
 
-            Alerts.Message("Ancient reactor", text);
+            services.Alerts.Message("Ancient reactor", text);
         }
 
         private void UpdateReactor()
@@ -354,7 +362,7 @@ namespace LastLight
                 RoomView view;
                 if (!rooms.TryGetValue(room.uid, out view) || view == null)
                 {
-                    view = RoomView.Create(transform, room);
+                    view = RoomView.Create(transform, room, services);
                     rooms[room.uid] = view;
                 }
                 view.Sync(room);
@@ -398,7 +406,7 @@ namespace LastLight
                     SpriteRenderer plot = Art.Box(plotsRoot, "Plot", center, new Vector2(CellW - 0.2f, FloorH - 0.2f), new Color(0.6f, 0.75f, 0.9f, 0.1f), 1);
                     Art.Text(plotsRoot, "+", center, 0.9f, new Color(0.7f, 0.85f, 1f, 0.6f), 4);
                     plot.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one;
-                    plot.gameObject.AddComponent<Tappable>().OnTap = () => GameDialogManager.Instance.ShowDialog<BuildRoomDialog>(new Vector2Int(fl, cc));
+                    plot.gameObject.AddComponent<Tappable>().OnTap = () => services.Dialogs.ShowDialog<BuildRoomDialog>(new Vector2Int(fl, cc));
                 }
             }
         }

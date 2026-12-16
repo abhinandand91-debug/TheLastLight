@@ -82,17 +82,17 @@ namespace LastLight
     public class ConfirmAlert : GameAlert { }
 
     /// <summary>Convenience wrappers around the alert manager.</summary>
-    public static class Alerts
+    public static class GameAlertExtensions
     {
-        public static void Message(string title, string message, string ok = "OK")
+        public static void Message(this GameAlertManager manager, string title, string message, string ok = "OK")
         {
-            GameAlertManager.Instance.ShowAlert<MessageAlert>(null, AlertPreDisplayAction.eNone,
+            manager.ShowAlert<MessageAlert>(null, AlertPreDisplayAction.eNone,
                 new AlertData { Title = title, Message = message, OkText = ok });
         }
 
-        public static void Confirm(string title, string message, Action onAccepted, string ok = "Yes", string cancel = "No")
+        public static void Confirm(this GameAlertManager manager, string title, string message, Action onAccepted, string ok = "Yes", string cancel = "No")
         {
-            GameAlertManager.Instance.ShowAlert<ConfirmAlert>(
+            manager.ShowAlert<ConfirmAlert>(
                 status =>
                 {
                     if (status == AlertCloseStatus.eAccepted && onAccepted != null)

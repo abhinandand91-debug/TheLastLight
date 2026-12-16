@@ -171,7 +171,7 @@ namespace LastLight
                     string decisionId = memoryEntry.decisionId;
                     Button respond = UIB.Button(actions, "Respond", UIB.Red, () =>
                     {
-                        GameDialogManager.Instance.ShowDialog<DecisionDialog>(decisionId);
+                        Services.Dialogs.ShowDialog<DecisionDialog>(decisionId);
                     }, 19);
                     UIB.Size(respond.gameObject, 180, 48);
                 }

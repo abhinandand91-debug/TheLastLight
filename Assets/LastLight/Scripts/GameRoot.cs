@@ -9,7 +9,8 @@ namespace LastLight
     /// </summary>
     public class GameRoot : MonoBehaviour
     {
-        public static GameRoot Instance { get; private set; }
+        private static GameRoot activeRoot;
+        public GameServices Services { get; private set; }
         public ColonyView Colony { get; private set; }
         public CameraController CameraControl { get; private set; }
 
@@ -19,12 +20,12 @@ namespace LastLight
         //--------- Unity Methods ------
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (activeRoot != null && activeRoot != this)
             {
                 Destroy(gameObject);
                 return;
             }
-            Instance = this;
+            activeRoot = this;
             Application.targetFrameRate = 60;
             Application.runInBackground = true;
 
@@ -35,12 +36,14 @@ namespace LastLight
             BuildCamera();
             UIRoots.Create(transform);
             GameAudio.Create(transform);
-            GameDialogManager.Create(UIRoots.DialogHolder, transform);
-            GameAlertManager.Create(UIRoots.AlertsCanvas, transform);
-            HudView.Create(UIRoots.Hud);
+            Services = new GameServices(this);
+            Services.Dialogs = GameDialogManager.Create(UIRoots.DialogHolder, transform, Services);
+            Services.Alerts = GameAlertManager.Create(UIRoots.AlertsCanvas, transform);
+            HudView.Create(UIRoots.Hud, Services);
             Toast.Create(UIRoots.AlertsCanvas.transform);
 
             Colony = new GameObject("Colony").AddComponent<ColonyView>();
+            Colony.Initialize(Services);
             Colony.transform.SetParent(transform, false);
             CameraControl.SetBounds(ColonyView.WorldBounds, new Vector2(8.2f, -3.4f));
             GameAudio.ApplySettings();
@@ -52,7 +55,7 @@ namespace LastLight
             DecisionEngine.Evaluate();
             if (!GameState.Data.introSeen)
             {
-                GameDialogManager.Instance.ShowDialog<IntroDialog>();
+                Services.Dialogs.ShowDialog<IntroDialog>();
             }
             else if (awayOnStart >= 60)
             {
@@ -86,15 +89,15 @@ namespace LastLight
                 GameState.Save();
             }
 
-            CameraControl.InputBlocked = GameDialogManager.Instance.DialogDisplayInExecution || AlertManager.HasActiveAlert;
+            CameraControl.InputBlocked = Services.Dialogs.DialogDisplayInExecution || AlertManager.HasActiveAlert;
         }
 
         private void OnDestroy()
         {
-            if (Instance == this)
+            if (activeRoot == this)
             {
                 GameState.Save();
-                Instance = null;
+                activeRoot = null;
             }
         }
 
@@ -102,7 +105,7 @@ namespace LastLight
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            Instance = null;
+            activeRoot = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -114,7 +117,7 @@ namespace LastLight
                 // tests never touch real saves
             }
 
-            if (Instance == null && FindObjectOfType<GameRoot>() == null)
+            if (activeRoot == null && FindObjectOfType<GameRoot>() == null)
             {
                 new GameObject("GameRoot").AddComponent<GameRoot>();
             }
@@ -183,7 +186,7 @@ namespace LastLight
                 return;
             }
 
-            GameDialogManager dialogs = GameDialogManager.Instance;
+            GameDialogManager dialogs = Services.Dialogs;
             if (dialogs.DialogDisplayInExecution || !GameState.Data.introSeen)
             {
                 return;
@@ -223,7 +226,7 @@ namespace LastLight
                 text += "\n\n" + queued + " situation" + (queued == 1 ? "" : "s") + " became eligible while you were away. They are waiting for your decision, and Colony Memory explains why.";
             }
 
-            Alerts.Message("Welcome back", text);
+            Services.Alerts.Message("Welcome back", text);
             GameState.RaiseChanged();
         }
 
@@ -243,7 +246,7 @@ namespace LastLight
 
         public void RestartRun(bool differentDecision = false)
         {
-            GameDialogManager.Instance.CloseAllImmediately();
+            Services.Dialogs.CloseAllImmediately();
             Telemetry.Log("restart", "different=" + differentDecision);
             GameState.NewRun(false);
             if (differentDecision)
@@ -256,7 +259,7 @@ namespace LastLight
             GameState.RaiseChanged();
             if (!GameState.Data.introSeen)
             {
-                GameDialogManager.Instance.ShowDialog<IntroDialog>();
+                Services.Dialogs.ShowDialog<IntroDialog>();
             }
         }
     }

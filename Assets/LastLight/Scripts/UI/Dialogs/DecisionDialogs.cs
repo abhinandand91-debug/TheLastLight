@@ -251,7 +251,7 @@ namespace LastLight
             Button open = UIB.Button(row, "Open Colony Memory", UIB.Blue, () =>
             {
                 OnCloseDialog();
-                GameDialogManager.Instance.ShowDialog<MemoryDialog>(focus);
+                Services.Dialogs.ShowDialog<MemoryDialog>(focus);
             }, 24);
             Button cont = UIB.Button(row, "Continue", UIB.Green, () => OnCloseDialog(), 24);
             _ = open;

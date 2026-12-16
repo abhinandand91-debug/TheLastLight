@@ -15,6 +15,7 @@ namespace LastLight
         protected RectTransform Body;
         protected Text TitleLabel;
         protected object Data;
+        protected GameServices Services;
 
         private readonly List<Action> tickers = new List<Action>();
         private float tickTimer;
@@ -33,10 +34,11 @@ namespace LastLight
 
         //--------- Unity Methods ------
         /// <summary>Creates a dialog instance of type T with its UI built. Used as DialogManager factory.</summary>
-        public static T Create<T>() where T : GameDialog
+        public static T Create<T>(GameServices services) where T : GameDialog
         {
             GameObject go = new GameObject(typeof(T).Name, typeof(RectTransform));
             T dialog = go.AddComponent<T>();
+            dialog.Services = services;
             dialog.BuildFrame();
             return dialog;
         }

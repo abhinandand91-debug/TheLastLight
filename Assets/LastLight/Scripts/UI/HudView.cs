@@ -45,12 +45,14 @@ namespace LastLight
         private Image memoryBadgeBg, decisionButton;
         private Text decisionLabel;
         private float refreshTimer;
+        private GameServices services;
 
-        public static HudView Create(Canvas canvas)
+        public static HudView Create(Canvas canvas, GameServices services)
         {
             RectTransform root = UIB.NewRect(canvas.transform, "Hud");
             UIB.Stretch(root);
             HudView hud = root.gameObject.AddComponent<HudView>();
+            hud.services = services;
             hud.Build(root);
             return hud;
         }
@@ -75,14 +77,14 @@ namespace LastLight
             UIB.Stretch(stability.rectTransform);
             stability.horizontalOverflow = HorizontalWrapMode.Wrap;
             Button stabButton = stab.gameObject.AddComponent<Button>();
-            stabButton.onClick.AddListener(() => GameDialogManager.Instance.ShowDialog<StatusDialog>());
+            stabButton.onClick.AddListener(() => services.Dialogs.ShowDialog<StatusDialog>());
 
             Image clockBox = UIB.Box(row, new Color(1, 1, 1, 0.08f), "Clock");
             UIB.Size(clockBox.gameObject, -1, -1, 1);
             clock = UIB.Label(clockBox.transform, "", 22, new Color(0.7f, 0.85f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
             UIB.Stretch(clock.rectTransform);
 
-            Button settings = UIB.Button(row, "=", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<SettingsDialog>(), 34);
+            Button settings = UIB.Button(row, "=", UIB.Blue, () => services.Dialogs.ShowDialog<SettingsDialog>(), 34);
             UIB.Size(settings.gameObject, 72, -1);
 
             // Objective banner
@@ -102,7 +104,7 @@ namespace LastLight
                 if (pendingEvent != null)
                 {
                     pendingEvent.shown = true;
-                    GameDialogManager.Instance.ShowDialog<DecisionDialog>(pendingEvent.decisionId);
+                    services.Dialogs.ShowDialog<DecisionDialog>(pendingEvent.decisionId);
                 }
             });
             decisionLabel = UIB.Label(decisionButton.transform, "DECISION WAITING", 26, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -115,16 +117,16 @@ namespace LastLight
             UIB.Stretch(buttons, 10, 8, 10, 8);
             UIB.HGroup(buttons.gameObject, 12, 0, true, true).childAlignment = TextAnchor.MiddleCenter;
 
-            Button memory = Menu(buttons, "Colony Memory", new Color(0.9f, 0.55f, 0.15f), () => GameDialogManager.Instance.ShowDialog<MemoryDialog>());
+            Button memory = Menu(buttons, "Colony Memory", new Color(0.9f, 0.55f, 0.15f), () => services.Dialogs.ShowDialog<MemoryDialog>());
             memoryBadgeBg = UIB.Box(memory.transform, UIB.Red, "Badge");
             UIB.Fixed(memoryBadgeBg.rectTransform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-10, -6), new Vector2(40, 40));
             memoryBadge = UIB.Label(memoryBadgeBg.transform, "", 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIB.Stretch(memoryBadge.rectTransform);
             memoryBadgeBg.raycastTarget = false;
 
-            Menu(buttons, "Specialists", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<SpecialistsDialog>());
-            Menu(buttons, "Expeditions", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<ExpeditionDialog>());
-            Menu(buttons, "Status", UIB.Blue, () => GameDialogManager.Instance.ShowDialog<StatusDialog>());
+            Menu(buttons, "Specialists", UIB.Blue, () => services.Dialogs.ShowDialog<SpecialistsDialog>());
+            Menu(buttons, "Expeditions", UIB.Blue, () => services.Dialogs.ShowDialog<ExpeditionDialog>());
+            Menu(buttons, "Status", UIB.Blue, () => services.Dialogs.ShowDialog<StatusDialog>());
 
             GameState.Changed += MarkDirty;
         }

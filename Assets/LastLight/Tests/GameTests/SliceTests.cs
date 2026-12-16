@@ -14,6 +14,7 @@ namespace LastLight.Tests
     {
         private string savePath, telemetryPath;
         private GameObject rootObject;
+        private static GameServices services;
         private const string ShotDir = "/tmp/claude-501/shots2";
 
         [SetUp]
@@ -54,7 +55,7 @@ namespace LastLight.Tests
         private IEnumerator Boot(bool skipIntro = true)
         {
             rootObject = new GameObject("GameRoot");
-            rootObject.AddComponent<GameRoot>();
+            services = rootObject.AddComponent<GameRoot>().Services;
             yield return null;
             yield return null;
             if (skipIntro)
@@ -108,16 +109,16 @@ namespace LastLight.Tests
 
         private static IEnumerator Idle()
         {
-            yield return WaitFor(() => !GameDialogManager.Instance.IsTransitioning && GameAlertManager.Instance.IsAlertAnimationCompleted, "UI idle");
+            yield return WaitFor(() => !services.Dialogs.IsTransitioning && services.Alerts.IsAlertAnimationCompleted, "UI idle");
             yield return null;
         }
 
         private static IEnumerator CloseAllAlerts()
         {
-            for (int guard = 0; guard < 10 && GameAlertManager.Instance.AlertCount > 0; guard++)
+            for (int guard = 0; guard < 10 && services.Alerts.AlertCount > 0; guard++)
             {
-                yield return WaitFor(() => GameAlertManager.Instance.IsAlertAnimationCompleted, "alert idle");
-                GameAlertManager.Instance.HandleBackButton();
+                yield return WaitFor(() => services.Alerts.IsAlertAnimationCompleted, "alert idle");
+                services.Alerts.HandleBackButton();
                 yield return new WaitForSeconds(0.35f);
             }
         }
@@ -125,15 +126,15 @@ namespace LastLight.Tests
         private static IEnumerator CloseAllDialogs()
         {
             yield return CloseAllAlerts();
-            for (int guard = 0; guard < 20 && GameDialogManager.Instance.DialogDisplayInExecution; guard++)
+            for (int guard = 0; guard < 20 && services.Dialogs.DialogDisplayInExecution; guard++)
             {
-                yield return WaitFor(() => !GameDialogManager.Instance.IsTransitioning, "idle before close");
-                if (GameDialogManager.Instance.CurrentDialog == null)
+                yield return WaitFor(() => !services.Dialogs.IsTransitioning, "idle before close");
+                if (services.Dialogs.CurrentDialog == null)
                 {
                     break;
                 }
 
-                GameDialogManager.Instance.CurrentDialog.OnCloseDialog();
+                services.Dialogs.CurrentDialog.OnCloseDialog();
                 yield return new WaitForSeconds(0.4f);
             }
         }
@@ -165,19 +166,19 @@ namespace LastLight.Tests
         /// <summary>Waits for the director to show a decision, then picks an option through the real UI.</summary>
         private static IEnumerator Decide(string decisionId, string optionLabel)
         {
-            GameRoot.Instance.ForceDirectorTick();
+            services.Root.ForceDirectorTick();
             yield return WaitFor(() => DecisionEngine.Pending(decisionId) != null, "decision pending: " + decisionId);
             // Other decisions may be waiting too (they queue); dismiss whatever the director opened and open the wanted one.
-            yield return WaitFor(() => !GameDialogManager.Instance.IsTransitioning, "idle");
-            DecisionDialog shown = GameDialogManager.Instance.CurrentDialog as DecisionDialog;
+            yield return WaitFor(() => !services.Dialogs.IsTransitioning, "idle");
+            DecisionDialog shown = services.Dialogs.CurrentDialog as DecisionDialog;
             if (shown == null || shown.Data_ForTests() != decisionId)
             {
                 yield return CloseAllDialogs();
-                GameDialogManager.Instance.ShowDialog<DecisionDialog>(decisionId);
-                yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is DecisionDialog && !GameDialogManager.Instance.IsTransitioning, "decision dialog " + decisionId);
+                services.Dialogs.ShowDialog<DecisionDialog>(decisionId);
+                yield return WaitFor(() => services.Dialogs.CurrentDialog is DecisionDialog && !services.Dialogs.IsTransitioning, "decision dialog " + decisionId);
             }
             yield return Idle();
-            DecisionDialog dialog = (DecisionDialog)GameDialogManager.Instance.CurrentDialog;
+            DecisionDialog dialog = (DecisionDialog)services.Dialogs.CurrentDialog;
             Assert.AreEqual(decisionId, dialog.Data_ForTests(), "unexpected decision shown");
             Assert.IsTrue(ClickOption(dialog, decisionId, optionLabel), "option '" + optionLabel + "' not clickable. Buttons: " + ButtonLabels(dialog));
             yield return Idle();
@@ -205,8 +206,8 @@ namespace LastLight.Tests
 
         private static void Skip(double seconds)
         {
-            GameRoot.Instance.Skip(seconds);
-            GameRoot.Instance.ForceDirectorTick();
+            services.Root.Skip(seconds);
+            services.Root.ForceDirectorTick();
         }
 
         private static void BuildAll()
@@ -234,16 +235,16 @@ namespace LastLight.Tests
         public IEnumerator Onboarding_IntroThenBuildRoomsAndAutoAssign()
         {
             yield return Boot(false);
-            yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is IntroDialog, "intro");
+            yield return WaitFor(() => services.Dialogs.CurrentDialog is IntroDialog, "intro");
             yield return Idle();
             yield return Shot("01_intro");
             for (int introIndex = 0; introIndex < SliceConfig.Data.intro.Count; introIndex++)
             {
                 yield return Idle();
-                GameDialogManager.Instance.HandleBackButton();
+                services.Dialogs.HandleBackButton();
                 yield return new WaitForSeconds(0.1f);
             }
-            yield return WaitFor(() => GameDialogManager.Instance.DialogCount == 0, "intro closed");
+            yield return WaitFor(() => services.Dialogs.DialogCount == 0, "intro closed");
             Assert.IsTrue(GameState.Data.introSeen);
 
             yield return new WaitForSeconds(0.5f);
@@ -276,8 +277,8 @@ namespace LastLight.Tests
             // --- reactor
             Skip(80);
             yield return Idle();
-            GameRoot.Instance.ForceDirectorTick();
-            yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is DecisionDialog, "reactor decision");
+            services.Root.ForceDirectorTick();
+            yield return WaitFor(() => services.Dialogs.CurrentDialog is DecisionDialog, "reactor decision");
             yield return Idle();
             yield return Shot("04_reactor_decision");
             yield return Decide("reactor_found", "Activate it");
@@ -305,8 +306,8 @@ namespace LastLight.Tests
             // --- consequence of the reactor, 9 minutes after activation
             double age = GameState.FlagAge("reactor_activated");
             Skip(Math.Max(0, 545 - age));
-            GameRoot.Instance.ForceDirectorTick();
-            yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is DecisionDialog, "surge decision");
+            services.Root.ForceDirectorTick();
+            yield return WaitFor(() => services.Dialogs.CurrentDialog is DecisionDialog, "surge decision");
             yield return Idle();
             yield return Shot("05_surge_callback");
             MemoryEntry surge = GameState.Data.memory.First(memoryEntry => memoryEntry.decisionId == "reactor_surge");
@@ -319,11 +320,11 @@ namespace LastLight.Tests
             Assert.IsFalse(GameState.Data.mods.Any(mod => mod.label == "Experimental reactor online"));
 
             // --- Colony Memory shows the causal link
-            GameDialogManager.Instance.ShowDialog<MemoryDialog>(surge.id);
+            services.Dialogs.ShowDialog<MemoryDialog>(surge.id);
             yield return Idle();
             yield return new WaitForSeconds(0.2f);
             yield return Shot("06_memory");
-            string allText = string.Join("\n", GameDialogManager.Instance.CurrentDialog.GetComponentsInChildren<Text>().Select(textLabel => textLabel.text).ToArray());
+            string allText = string.Join("\n", services.Dialogs.CurrentDialog.GetComponentsInChildren<Text>().Select(textLabel => textLabel.text).ToArray());
             StringAssert.Contains("enabled by your earlier choice", allText);
             StringAssert.Contains(activated.title, allText);
             yield return CloseAllDialogs();
@@ -336,11 +337,11 @@ namespace LastLight.Tests
             Assert.IsTrue(GameState.Data.runComplete);
 
             // --- summary, then a different decision on a second run
-            GameRoot.Instance.ForceDirectorTick();
-            yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is RunSummaryDialog, "run summary");
+            services.Root.ForceDirectorTick();
+            yield return WaitFor(() => services.Dialogs.CurrentDialog is RunSummaryDialog, "run summary");
             yield return Idle();
             yield return Shot("07_summary");
-            Assert.IsTrue(ClickButton(GameDialogManager.Instance.CurrentDialog, "Try a different decision"));
+            Assert.IsTrue(ClickButton(services.Dialogs.CurrentDialog, "Try a different decision"));
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(2, GameState.Data.runNumber);
             Assert.AreEqual("activate", GameState.Data.firstRunReactorChoice);
@@ -368,10 +369,10 @@ namespace LastLight.Tests
             yield return Decide("reactor_found", "Activate it");
 
             float materialsBefore = GameState.Get(Res.Materials);
-            GameRoot.Instance.SimulateAway(3600);
-            yield return WaitFor(() => GameAlertManager.Instance.CurrentAlert != null && GameAlertManager.Instance.IsAlertAnimationCompleted, "welcome back alert");
+            services.Root.SimulateAway(3600);
+            yield return WaitFor(() => services.Alerts.CurrentAlert != null && services.Alerts.IsAlertAnimationCompleted, "welcome back alert");
             yield return Shot("08_away_alert");
-            string alertText = string.Join(" ", GameAlertManager.Instance.CurrentAlert.GetComponentsInChildren<Text>().Select(label => label.text).ToArray());
+            string alertText = string.Join(" ", services.Alerts.CurrentAlert.GetComponentsInChildren<Text>().Select(label => label.text).ToArray());
             StringAssert.Contains("nothing was lost", alertText);
             StringAssert.Contains("became eligible while you were away", alertText);
 
@@ -385,8 +386,8 @@ namespace LastLight.Tests
             Assert.GreaterOrEqual(GameState.Get(Res.Materials), materialsBefore - 1f, "materials must not be destroyed while away");
 
             yield return CloseAllDialogs();
-            GameRoot.Instance.ForceDirectorTick();
-            yield return WaitFor(() => GameDialogManager.Instance.CurrentDialog is DecisionDialog, "queued surge is presented after returning");
+            services.Root.ForceDirectorTick();
+            yield return WaitFor(() => services.Dialogs.CurrentDialog is DecisionDialog, "queued surge is presented after returning");
             yield return Idle();
             yield return Shot("09_after_return");
         }

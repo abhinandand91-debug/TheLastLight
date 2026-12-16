@@ -8,55 +8,50 @@ namespace LastLight
     /// <summary>Game specific dialog manager: registers every dialog (with priority / animations) once.</summary>
     public class GameDialogManager : DialogManager
     {
-        public static GameDialogManager Instance { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset()
-        {
-            Instance = null;
-        }
-
-        public static GameDialogManager Create(CanvasReferenceHolder canvases, Transform parent)
+        public static GameDialogManager Create(CanvasReferenceHolder canvases, Transform parent, GameServices services)
         {
             GameObject go = new GameObject("GameDialogManager");
             go.transform.SetParent(parent, false);
             GameDialogManager manager = go.AddComponent<GameDialogManager>();
-            Instance = manager;
             manager.SetUpDialogManager(null, canvases);
             manager.SetDefaultValues(0.25f);
 
-            manager.RegisterDialog(GameDialog.Create<IntroDialog>, 0, true, UIAnimationType.Fade, UIAnimationType.Fade);
-            manager.RegisterDialog(GameDialog.Create<DecisionDialog>, 0, true, UIAnimationType.Pop, UIAnimationType.Fade);
-            manager.RegisterDialog(GameDialog.Create<MemoryDialog>);
-            manager.RegisterDialog(GameDialog.Create<BuildRoomDialog>);
-            manager.RegisterDialog(GameDialog.Create<RoomDialog>);
-            manager.RegisterDialog(GameDialog.Create<SpecialistPickerDialog>);
-            manager.RegisterDialog(GameDialog.Create<SpecialistsDialog>);
-            manager.RegisterDialog(GameDialog.Create<ExpeditionDialog>);
-            manager.RegisterDialog(GameDialog.Create<StatusDialog>);
-            manager.RegisterDialog(GameDialog.Create<SettingsDialog>, 0, true, UIAnimationType.SlideUp, UIAnimationType.SlideUp);
-            manager.RegisterDialog(GameDialog.Create<RunSummaryDialog>, 0, true, UIAnimationType.Fade, UIAnimationType.Fade);
+            manager.RegisterDialog(() => GameDialog.Create<IntroDialog>(services), 0, true, UIAnimationType.Fade, UIAnimationType.Fade);
+            manager.RegisterDialog(() => GameDialog.Create<DecisionDialog>(services), 0, true, UIAnimationType.Pop, UIAnimationType.Fade);
+            manager.RegisterDialog(() => GameDialog.Create<MemoryDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<BuildRoomDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<RoomDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<SpecialistPickerDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<SpecialistsDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<ExpeditionDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<StatusDialog>(services));
+            manager.RegisterDialog(() => GameDialog.Create<SettingsDialog>(services), 0, true, UIAnimationType.SlideUp, UIAnimationType.SlideUp);
+            manager.RegisterDialog(() => GameDialog.Create<RunSummaryDialog>(services), 0, true, UIAnimationType.Fade, UIAnimationType.Fade);
             return manager;
         }
+    }
+
+    /// <summary>The UI services GameRoot builds once and hands to the HUD, the colony view and every dialog.</summary>
+    public sealed class GameServices
+    {
+        public GameServices(GameRoot root)
+        {
+            Root = root;
+        }
+
+        public GameRoot Root { get; private set; }
+        public GameDialogManager Dialogs { get; internal set; }
+        public GameAlertManager Alerts { get; internal set; }
     }
 
     /// <summary>Game specific alert manager.</summary>
     public class GameAlertManager : AlertManager
     {
-        public static GameAlertManager Instance { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset()
-        {
-            Instance = null;
-        }
-
         public static GameAlertManager Create(Canvas alertCanvas, Transform parent)
         {
             GameObject go = new GameObject("GameAlertManager");
             go.transform.SetParent(parent, false);
             GameAlertManager manager = go.AddComponent<GameAlertManager>();
-            Instance = manager;
             manager.SetUpAlertManager(alertCanvas, null, null);
             manager.RegisterAlert(GameAlert.Create<MessageAlert>);
             manager.RegisterAlert(GameAlert.Create<ConfirmAlert>);
